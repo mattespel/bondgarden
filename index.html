@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gårdssimulator</title>
+<style>
+:root{
+  --bg:#eef2e6;--surface:#fbfcf7;--sunk:#e4ead8;--ink:#23301f;--muted:#5d6b55;
+  --line:#cfd8c0;--accent:#2f6b2f;--accent-ink:#fff;--accent-hover:#245524;
+  --up:#2f7a2f;--down:#b3302a;--log-bg:#1d2619;--log-ink:#b9e6a8;--log-warn:#ff9a8f;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#141a12;--surface:#1d261b;--sunk:#161d14;--ink:#e6efdc;--muted:#9aab90;
+    --line:#2f3b2b;--accent:#6fbf6f;--accent-ink:#10200f;--accent-hover:#8bd08b;
+    --up:#7fd27f;--down:#ff8a80;--log-bg:#0e130c;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141a12;--surface:#1d261b;--sunk:#161d14;--ink:#e6efdc;--muted:#9aab90;
+  --line:#2f3b2b;--accent:#6fbf6f;--accent-ink:#10200f;--accent-hover:#8bd08b;
+  --up:#7fd27f;--down:#ff8a80;--log-bg:#0e130c;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Nunito','Segoe UI',system-ui,sans-serif;line-height:1.45}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:8px 4px 16px}
+.top h1{font-size:1.6rem}
+.top .sub{color:var(--muted);font-size:.9rem;margin:2px 0 0}
+.money{text-align:right}
+.money .big{font-family:'Fraunces',Georgia,serif;font-size:2.2rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.money .lbl{color:var(--muted);font-size:.85rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.panel>h2{font-size:1.1rem;margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--sunk);border-radius:10px;padding:10px 12px}
+.stat .lbl{font-size:.8rem;color:var(--muted)}
+.stat .val{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.cost{color:var(--down)}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.item h3{font-size:1.05rem}
+.item .meta{margin:0;font-size:.85rem;color:var(--muted)}
+.item .meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button.step{width:40px;height:40px;padding:0;font-size:1.3rem;background:var(--sunk);color:var(--ink);border:1px solid var(--line)}
+.qty button.step:hover:not(:disabled){background:var(--line)}
+.qty input{width:64px;height:40px;text-align:center;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.qty .max{margin-left:auto;font-size:.8rem;background:none;color:var(--accent);border:none;padding:4px;text-decoration:underline}
+button{font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink);border:none;border-radius:8px;padding:10px 14px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){background:var(--accent-hover)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.herd{min-height:64px;font-size:1.7rem;line-height:1.6;word-break:break-all}
+.herd .empty{font-size:.95rem;color:var(--muted)}
+.log{background:var(--log-bg);color:var(--log-ink);font-family:ui-monospace,Consolas,monospace;font-size:.82rem;padding:12px;border-radius:10px;height:130px;overflow-y:auto}
+.log .warn{color:var(--log-warn)}
+:root{--grass:#a9d08a;--sand:#e6d5a0;--fence:#8a5a2b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--grass:#3f5d30;--sand:#5c5436;--fence:#a8793f}}
+:root[data-theme="dark"]{--grass:#3f5d30;--sand:#5c5436;--fence:#a8793f}
+.penwrap{height:210px;display:flex;align-items:center;justify-content:center;background:var(--sunk);border-radius:10px}
+.pen{position:relative;border:5px solid var(--fence);border-radius:8px;overflow:hidden;background:var(--grass)}
+.henpen{background:var(--sand)}
+.animal{position:absolute;left:0;top:0;line-height:1;will-change:transform}
+.animal span{display:inline-block}
+.animal.sad::after{content:'😟';position:absolute;top:-.5em;right:-.2em;font-size:.55em}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{flex:1 1 120px}
+button.sell{background:var(--sunk);color:var(--ink);border:1px solid var(--line)}
+button.sell:hover:not(:disabled){background:var(--line)}
+.bar{height:12px;background:var(--sunk);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar>div{height:100%;transition:width .3s}
+textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monospace;font-size:.75rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:8px;resize:vertical}
+.pop{animation:pop .3s}
+@keyframes pop{from{transform:scale(.97)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>🌾 Gårdssimulator</h1>
+      <p class="sub">1 sekund = 1 dag · <span id="day">År 0, Dag 1</span> · <span id="seasonName"></span> <span id="season" style="font-size:1.1rem"></span></p>
+      <button class="sell" id="resetBtn" onclick="resetGame()" style="margin-top:8px;min-height:32px;padding:4px 10px;font-size:.8rem">Börja om</button>
+    </div>
+    <div class="money"><div class="big" id="money">€3 000,00</div><div class="lbl">Likvida medel</div></div>
+  </div>
+
+  <section class="panel" aria-label="Läget på gården">
+    <h2>Läget just nu</h2>
+    <div class="row">
+      <div class="stat"><div class="lbl">Mjölkpris</div><div class="val"><span id="milkP"></span><span id="milkT"></span></div></div>
+      <div class="stat"><div class="lbl">Äggpris</div><div class="val"><span id="eggP"></span><span id="eggT"></span></div></div>
+      <div class="stat"><div class="lbl">Inkomst, senaste 30 dagarna</div><div class="val up" id="income"></div></div>
+      <div class="stat"><div class="lbl">Utgifter, senaste 30 dagarna</div><div class="val cost" id="feed"></div></div>
+      <div class="stat"><div class="lbl">Mjölk per år</div><div class="val" id="yMilk"></div></div>
+      <div class="stat"><div class="lbl">Ägg per år</div><div class="val" id="yEggs"></div></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Utrymme och välmående">
+    <h2>Gården</h2>
+    <div class="shop">
+      <div class="item">
+        <h3>🐄 Hage: <span id="cows">0</span> kor</h3>
+        <div class="penwrap"><div class="pen" id="cowPen"></div></div>
+        <p class="meta"><b id="cowArea"></b> totalt</p>
+        <div class="bar" aria-hidden="true"><div id="cowBar"></div></div>
+        <p class="meta" id="cowMsg"></p>
+      </div>
+      <div class="item">
+        <h3>🐔 Hönsgård: <span id="hens">0</span> höns</h3>
+        <div class="penwrap"><div class="pen henpen" id="henPen"></div></div>
+        <p class="meta"><b id="henArea"></b> totalt</p>
+        <div class="bar" aria-hidden="true"><div id="henBar"></div></div>
+        <p class="meta" id="henMsg"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Butik">
+    <h2>Köp djur</h2>
+    <div class="shop">
+      <div class="item">
+        <h3>🐄 Ko</h3>
+        <p class="meta">Pris: <b id="cowP"></b><span id="cowT"></span> / st<br><b id="cowProd"></b> L mjölk/dag · foder <b>€35,00</b>/vecka</p>
+        <div class="qty">
+          <button class="step" onclick="adj('cow',-1)" aria-label="Minska antal kor">−</button>
+          <input id="cowQ" type="number" min="1" value="1" aria-label="Antal kor" oninput="setQ('cow',this.value)">
+          <button class="step" onclick="adj('cow',1)" aria-label="Öka antal kor">+</button>
+          <button class="max" onclick="maxQ('cow')">Max</button>
+        </div>
+        <div class="btns"><button id="cowBuy" onclick="buy('cow')"></button><button id="cowSell" class="sell" onclick="sell('cow')"></button></div>
+      </div>
+      <div class="item">
+        <h3>🐔 Höna</h3>
+        <p class="meta">Pris: <b id="henP"></b><span id="henT"></span> / st<br><b id="henProd"></b> ägg/dag · foder <b>€0,70</b>/vecka</p>
+        <div class="qty">
+          <button class="step" onclick="adj('hen',-1)" aria-label="Minska antal höns">−</button>
+          <input id="henQ" type="number" min="1" value="1" aria-label="Antal höns" oninput="setQ('hen',this.value)">
+          <button class="step" onclick="adj('hen',1)" aria-label="Öka antal höns">+</button>
+          <button class="max" onclick="maxQ('hen')">Max</button>
+        </div>
+        <div class="btns"><button id="henBuy" onclick="buy('hen')"></button><button id="henSell" class="sell" onclick="sell('hen')"></button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Uppgraderingar">
+    <h2>Uppgradera</h2>
+    <div class="shop">
+      <div class="item">
+        <h3>⚙️ Bättre mjölkmaskiner</h3>
+        <p class="meta">Nivå <b id="mLvl">0</b> · +10 % mjölk per ko och nivå</p>
+        <button id="mBuy" onclick="upg('milk')"></button>
+      </div>
+      <div class="item">
+        <h3>🏡 Bättre hönsutrymmen</h3>
+        <p class="meta">Nivå <b id="hLvl">0</b> · +10 % ägg per höna och nivå</p>
+        <button id="hBuy" onclick="upg('hen')"></button>
+      </div>
+      <div class="item">
+        <h3>🌿 Större hage</h3>
+        <p class="meta">+100 m² utomhus för korna</p>
+        <button id="cBuy" onclick="upg('pasture')"></button>
+      </div>
+      <div class="item">
+        <h3>🐓 Större hönsgård</h3>
+        <p class="meta">+50 m² utrymme för hönsen</p>
+        <button id="yBuy" onclick="upg('yard')"></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Spara">
+    <h2>💾 Spara</h2>
+    <p class="meta" id="saveStat" style="margin:0 0 10px;font-size:.9rem;color:var(--muted)"></p>
+    <textarea id="saveBox" aria-label="Sparkod" placeholder="Sparkod visas här. Klistra in en sparkod här för att ladda ett sparat spel."></textarea>
+    <div class="btns" style="margin-top:8px">
+      <button onclick="exportSave()">Skapa sparkod</button>
+      <button class="sell" onclick="importSave()">Ladda från sparkod</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Händelser">
+    <h2>Händelser</h2>
+    <div class="log" id="log" role="log" aria-live="polite"></div>
+  </section>
+</div>
+
+<script>
+const FEED={cow:35,hen:0.7}, BOOST=0.10, NEED={cow:50,hen:4}, ADD={pasture:100,yard:50};
+// Årstider enligt finländsk meteorologisk indelning: vår från 1.3 (dag 60), sommar från 1.6 (dag 152), höst från 1.9 (dag 244), vinter från 1.12 (dag 335). Dag 1 = 1 januari.
+const YEAR=365;
+const SEASONS=[
+  {n:'Vår',e:'🌱',f:0.6},
+  {n:'Sommar',e:'☀️',f:0.1},
+  {n:'Höst',e:'🍂',f:0.6},
+  {n:'Vinter',e:'❄️',f:1}
+];
+function when(d){
+  const doy=(d-1)%YEAR+1;
+  const idx=doy>=335?3:doy>=244?2:doy>=152?1:doy>=60?0:3;
+  return{year:Math.floor((d-1)/YEAR),doy,s:SEASONS[idx]};
+}
+function welfare(t,extra){const n=(t==='cow'?S.cows:S.hens)+(extra||0),area=t==='cow'?S.pasture:S.yard;return n===0?1:Math.min(1,area/n/NEED[t])}
+const mult=t=>0.2+0.8*welfare(t);
+const S={day:1,money:3000,cows:0,hens:0,
+  cowP:1500,pCowP:1500,cowTr:0,henP:40,pHenP:40,henTr:0,
+  milk:0,milkP:0.45,pMilkP:0.45,milkTr:0,egg:0,eggP:0.25,pEggP:0.25,eggTr:0,
+  mLvl:0,mCost:800,hLvl:0,hCost:300,inc:[],exp:[],spent:0,earned:0,pasture:200,yard:40,pCost:600,yCost:250,q:{cow:1,hen:1}};
+const KEY='gardssim-v1';let resetting=false,sure=false,storeOK=true,lastSave=0;
+// Spara: webbläsarens localStorage. Allt är i try/catch eftersom lagringen kan vara avstängd (t.ex. privat läge).
+function save(){
+  if(resetting)return;
+  try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true;lastSave=Date.now()}catch(e){storeOK=false}
+  const el=document.getElementById('saveStat');
+  if(el)el.textContent=storeOK?'✅ Autosparat i den här webbläsaren (sparas varje sekund och när du lämnar sidan).':'⚠️ Webbläsaren tillåter inte autospar här. Använd "Skapa sparkod" och spara koden själv.';
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY));
+    if(d&&typeof d.money==='number'){Object.assign(S,d);S.q=Object.assign({cow:1,hen:1},S.q)}
+  }catch(e){}
+}
+function resetGame(){
+  const b=$('resetBtn');
+  if(!sure){sure=true;b.textContent='Säker? Tryck igen';setTimeout(()=>{sure=false;b.textContent='Börja om'},3000);return}
+  resetting=true;try{localStorage.removeItem(KEY)}catch(e){}location.reload();
+}
+function exportSave(){
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  const box=$('saveBox');box.value=code;box.focus();box.select();
+  try{navigator.clipboard.writeText(code).then(()=>log('📋 Sparkoden är kopierad. Spara den på ett säkert ställe.'),()=>log('Sparkoden är skapad. Kopiera den ur rutan.'))}catch(e){log('Sparkoden är skapad. Kopiera den ur rutan.')}
+}
+function importSave(){
+  try{
+    const d=JSON.parse(decodeURIComponent(escape(atob($('saveBox').value.trim()))));
+    if(!d||typeof d.money!=='number'||typeof d.day!=='number')throw new Error('bad');
+    Object.assign(S,d);S.q=Object.assign({cow:1,hen:1},S.q);
+    log('📂 Sparat spel laddat.');render();
+  }catch(e){log('Ogiltig sparkod. Kontrollera att hela koden är inklistrad.',true)}
+}
+load();
+const $=id=>document.getElementById(id);
+const eur=(n,d=2)=>'€'+n.toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const arrow=(a,b)=>a>b?'<span class="up"> ▲</span>':a<b?'<span class="down"> ▼</span>':'';
+const price=t=>t==='cow'?S.cowP:S.henP;
+
+function log(msg,warn){
+  const w=when(S.day),e=document.createElement('div');if(warn)e.className='warn';
+  e.textContent=`[År ${w.year}, Dag ${w.doy}] ${msg}`;$('log').appendChild(e);$('log').scrollTop=$('log').scrollHeight;
+}
+function maxAfford(t){return Math.max(1,Math.floor(S.money/price(t)))}
+function setQ(t,v){S.q[t]=Math.max(1,Math.floor(Number(v))||1);render()}
+function adj(t,d){setQ(t,S.q[t]+d)}
+function maxQ(t){setQ(t,maxAfford(t))}
+
+const sellP=t=>Math.round(price(t)*0.9);
+function sell(t){
+  const own=t==='cow'?S.cows:S.hens,n=Math.min(S.q[t],own);if(!n)return;
+  const gain=n*sellP(t);S.money+=gain;S.earned+=gain;
+  if(t==='cow')S.cows-=n;else S.hens-=n;
+  log(`Du sålde ${n} ${t==='cow'?(n>1?'kor':'ko'):(n>1?'höns':'höna')} för ${eur(gain,0)}.`);render();
+}
+function buy(t){
+  const n=S.q[t],cost=n*price(t);
+  if(S.money<cost)return;
+  S.money-=cost;S.spent+=cost;
+  if(t==='cow'){S.cows+=n;log(`Du köpte ${n} ${n>1?'kor':'ko'} för ${eur(cost,0)}.`)}
+  else{S.hens+=n;log(`Du köpte ${n} ${n>1?'höns':'höna'} för ${eur(cost,0)}.`)}
+  S.q[t]=1;render();
+}
+function upg(t){
+  if(t==='pasture'&&S.money>=S.pCost){S.money-=S.pCost;S.spent+=S.pCost;S.pasture+=ADD.pasture;S.pCost+=120;log(`Hagen blev ${ADD.pasture} m² större. Nu ${S.pasture} m².`)}
+  if(t==='yard'&&S.money>=S.yCost){S.money-=S.yCost;S.spent+=S.yCost;S.yard+=ADD.yard;S.yCost+=60;log(`Hönsgården blev ${ADD.yard} m² större. Nu ${S.yard} m².`)}
+  if(t==='milk'&&S.money>=S.mCost){S.money-=S.mCost;S.spent+=S.mCost;S.mLvl++;S.mCost=Math.round(S.mCost*1.35);log(`Maskinerna är nu nivå ${S.mLvl}. +10 % mjölk per ko.`)}
+  if(t==='hen'&&S.money>=S.hCost){S.money-=S.hCost;S.spent+=S.hCost;S.hLvl++;S.hCost=Math.round(S.hCost*1.35);log(`Hönsutrymmena är nu nivå ${S.hLvl}. +10 % ägg per höna.`)}
+  render();
+}
+
+function render(){
+  const perCow=30*(1+S.mLvl*BOOST)*mult('cow'), perHen=1*(1+S.hLvl*BOOST)*mult('hen');
+  const w=when(S.day);
+  $('day').textContent=`År ${w.year}, Dag ${w.doy}`;
+  $('season').textContent=w.s.e;$('seasonName').textContent=w.s.n;
+  $('money').textContent=eur(S.money);
+  $('milkP').textContent=eur(S.milkP)+' / L';$('milkT').innerHTML=arrow(S.milkP,S.pMilkP);
+  $('eggP').textContent=eur(S.eggP)+' / st';$('eggT').innerHTML=arrow(S.eggP,S.pEggP);
+  $('income').textContent=eur(S.inc.reduce((a,b)=>a+b,0));
+  $('feed').textContent=eur(S.exp.slice(-29).reduce((a,b)=>a+b,0)+S.spent);
+  $('yMilk').textContent=Math.round(S.cows*perCow*365).toLocaleString('sv-SE')+' L';
+  $('yEggs').textContent=Math.round(S.hens*perHen*365).toLocaleString('sv-SE')+' st';
+  $('cowP').textContent=eur(S.cowP,0);$('cowT').innerHTML=arrow(S.cowP,S.pCowP);
+  $('henP').textContent=eur(S.henP,0);$('henT').innerHTML=arrow(S.henP,S.pHenP);
+  $('cowProd').textContent=perCow.toFixed(1).replace('.',',');
+  $('henProd').textContent=perHen.toFixed(1).replace('.',',');
+  for(const t of ['cow','hen']){
+    const q=S.q[t],cost=q*price(t),ok=S.money>=cost;
+    if(document.activeElement!==$(t+'Q'))$(t+'Q').value=q;
+    $(t+'Buy').textContent=`Köp ${q} för ${eur(cost,0)}`;
+    $(t+'Buy').disabled=!ok;const own=t==='cow'?S.cows:S.hens,sn=Math.min(q,own);$(t+'Sell').textContent=sn?`Sälj ${sn} för ${eur(sn*sellP(t),0)}`:'Inga att sälja';$(t+'Sell').disabled=!sn;
+  }
+  $('mLvl').textContent=S.mLvl;$('hLvl').textContent=S.hLvl;
+  $('mBuy').textContent=`Uppgradera för ${eur(S.mCost,0)}`;$('mBuy').disabled=S.money<S.mCost;
+  $('hBuy').textContent=`Uppgradera för ${eur(S.hCost,0)}`;$('hBuy').disabled=S.money<S.hCost;
+  renderSpace();syncAnimals();save();
+  $('cows').textContent=S.cows;$('hens').textContent=S.hens;
+}
+
+// Håll in +/− för snabb ändring
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.qty .step');if(!b)return;
+  let timer=setTimeout(function rep(){b.click();timer=setTimeout(rep,80)},400);
+  const stop=()=>{clearTimeout(timer);document.removeEventListener('pointerup',stop);document.removeEventListener('pointercancel',stop)};
+  document.addEventListener('pointerup',stop);document.addEventListener('pointercancel',stop);
+});
+// Spara även när fliken stängs eller döljs
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+function tick(){
+  S.day++;
+  Object.assign(S,{pMilkP:S.milkP,pEggP:S.eggP,pCowP:S.cowP,pHenP:S.henP});
+  if(Math.random()<.25)S.milkTr=(Math.random()-.5)*.04;
+  if(Math.random()<.25)S.eggTr=(Math.random()-.5)*.03;
+  if(Math.random()<.2)S.cowTr=(Math.random()-.5)*40;
+  if(Math.random()<.2)S.henTr=(Math.random()-.5)*3;
+  S.milkP=Math.max(.28,Math.min(.75,S.milkP+S.milkTr+(Math.random()-.5)*.01));
+  S.eggP=Math.max(.12,Math.min(.5,S.eggP+S.eggTr+(Math.random()-.5)*.01));
+  S.cowP=Math.round(Math.max(1100,Math.min(2200,S.cowP+S.cowTr+(Math.random()-.5)*10)));
+  S.henP=Math.round(Math.max(25,Math.min(80,S.henP+S.henTr+(Math.random()-.5))));
+  S.milk+=S.cows*30*(1+S.mLvl*BOOST)*mult('cow');
+  S.egg+=S.hens*(1+S.hLvl*BOOST)*mult('hen');
+  let rev=0;
+  if(S.day%2===0&&S.milk>0){const r=S.milk*S.milkP;S.money+=r;rev+=r;log(`🥛 Sålde ${Math.floor(S.milk)} L mjölk för ${eur(r)}.`);S.milk=0}
+  if(S.day%3===0&&S.egg>0){const r=S.egg*S.eggP;S.money+=r;rev+=r;log(`🥚 Sålde ${Math.floor(S.egg)} ägg för ${eur(r)}.`);S.egg=0}
+  S.inc.push(rev+S.earned);S.earned=0;if(S.inc.length>30)S.inc.shift();
+  if(S.day%7===0&&(S.cows||S.hens)){const se=when(S.day).s,f=(S.cows*FEED.cow+S.hens*FEED.hen)*se.f;S.money-=f;S.spent+=f;log(`🌾 Veckans foder (${se.e} ${se.n.toLowerCase()}): −${eur(f)}`,true)}
+  S.exp.push(S.spent);S.spent=0;if(S.exp.length>30)S.exp.shift();
+  const w=when(S.day);
+  if(w.doy===1)log(`🎉 Ett nytt år börjar: År ${w.year}!`);
+  else if(when(S.day-1).s!==w.s)log(`${w.s.e} ${w.s.n} har kommit.`);
+  render();
+}
+function renderSpace(){
+  const nm={cow:'Korna',hen:'Hönsen'},one={cow:'ko',hen:'höna'},f1=v=>v.toFixed(1).replace('.',',');
+  for(const t of ['cow','hen']){
+    const n=t==='cow'?S.cows:S.hens,area=t==='cow'?S.pasture:S.yard,w=welfare(t),pct=Math.round(mult(t)*100);
+    $(t+'Area').textContent=area.toLocaleString('sv-SE')+' m²';
+    const fill=n?n*NEED[t]/area:0,bar=$(t+'Bar');bar.style.width=Math.min(100,Math.round(fill*100))+'%';bar.style.background=fill>1?'var(--down)':fill>.85?'#d9a21b':'var(--up)';
+    $(t+'Msg').textContent=!n?'Köp djur för att se hur de trivs.':w>=1?`${t==='cow'?'Hagen':'Hönsgården'} är ${Math.round(fill*100)} % full. Full produktion.`:`${t==='cow'?'Hagen':'Hönsgården'} är överfull. ${nm[t]} mår sämre och producerar bara ${pct} % av normalt.`;
+  }
+  $('cBuy').textContent=`Köp +${ADD.pasture} m² för ${eur(S.pCost,0)}`;$('cBuy').disabled=S.money<S.pCost;
+  $('yBuy').textContent=`Köp +${ADD.yard} m² för ${eur(S.yCost,0)}`;$('yBuy').disabled=S.money<S.yCost;
+}
+const PEN={cow:{id:'cowPen',em:'🐄',size:34,speed:22,ref:1000,base:200},hen:{id:'henPen',em:'🐔',size:24,speed:30,ref:200,base:40}};
+const sz=t=>{const c=PEN[t],area=t==='cow'?S.pasture:S.yard;return c.size*Math.max(.4,Math.min(1,Math.sqrt(c.base/area)))};
+const A={cow:[],hen:[]},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function penBox(t){const p=$(PEN[t].id);return{w:p.clientWidth,h:p.clientHeight}}
+function place(a){a.el.style.transform=`translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`;a.body.style.transform=a.flip?'scaleX(-1)':'none'}
+function syncAnimals(){
+  for(const t of ['cow','hen']){
+    const c=PEN[t],pen=$(c.id),list=A[t],n=Math.min(t==='cow'?S.cows:S.hens,300);
+    const area=t==='cow'?S.pasture:S.yard,k=Math.max(.5,Math.min(1,Math.sqrt(area/c.ref)));
+    pen.style.width=(k*100)+'%';pen.style.height=(k*100)+'%';
+    const s=sz(t),b=penBox(t),mx=Math.max(1,b.w-s),my=Math.max(1,b.h-s);
+    while(list.length<n){
+      const el=document.createElement('div'),body=document.createElement('span');
+      el.className='animal';el.style.fontSize=sz(t)+'px';body.textContent=c.em;el.appendChild(body);pen.appendChild(el);
+      const a={el,body,x:rnd(0,mx),y:rnd(0,my),tx:0,ty:0,wait:rnd(0,2),sp:c.speed*rnd(.7,1.3),flip:Math.random()<.5};
+      a.tx=a.x;a.ty=a.y;list.push(a);place(a);
+    }
+    while(list.length>n)list.pop().el.remove();
+    const sad=welfare(t)<1;
+    for(const a of list){a.el.style.fontSize=s+'px';a.el.classList.toggle('sad',sad);if(a.x>mx||a.y>my){a.x=Math.min(a.x,mx);a.y=Math.min(a.y,my);place(a)}}
+  }
+}
+let lastT=performance.now();
+function frame(now){
+  const dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+  for(const t of ['cow','hen']){
+    const c=PEN[t],list=A[t];if(!list.length)continue;
+    const s=sz(t),b=penBox(t),mx=Math.max(1,b.w-s),my=Math.max(1,b.h-s);
+    for(const a of list){
+      a.x=Math.min(a.x,mx);a.y=Math.min(a.y,my);
+      if(a.wait>0){a.wait-=dt}
+      else{
+        const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
+        if(d<2){a.wait=rnd(.5,3);a.tx=rnd(0,mx);a.ty=rnd(0,my)}
+        else{const s=Math.min(a.sp*dt,d);a.x+=dx/d*s;a.y+=dy/d*s;a.flip=dx>0}
+      }
+      place(a);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+if(!calm)requestAnimationFrame(frame);
+log(S.day>1?'Välkommen tillbaka! Ditt spel sparas automatiskt i webbläsaren.':'Välkommen till gården! Köp djur, uppgradera och följ marknadspriserna.');
+setInterval(tick,1000);render();
+</script>
+</body>
+</html>

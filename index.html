@@ -42,6 +42,9 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
 .stat .val{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.down{color:var(--down)}
 .cost{color:var(--down)}
+.gold{color:#8a6500}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gold{color:#e8c04a}}
+:root[data-theme="dark"] .gold{color:#e8c04a}
 .shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
 .item{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .item h3{font-size:1.05rem}
@@ -92,10 +95,13 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
     <div class="row">
       <div class="stat"><div class="lbl">Mjölkpris</div><div class="val"><span id="milkP"></span><span id="milkT"></span></div></div>
       <div class="stat"><div class="lbl">Äggpris</div><div class="val"><span id="eggP"></span><span id="eggT"></span></div></div>
-      <div class="stat"><div class="lbl">Inkomst, senaste 30 dagarna</div><div class="val up" id="income"></div></div>
+      <div class="stat"><div class="lbl">Kycklingpris (slaktvikt)</div><div class="val"><span id="fMeat"></span><span id="fMeatT"></span></div></div>
+      <div class="stat"><div class="lbl">Inkomst, senaste 30 dagarna</div><div class="val gold" id="income"></div></div>
       <div class="stat"><div class="lbl">Utgifter, senaste 30 dagarna</div><div class="val cost" id="feed"></div></div>
+      <div class="stat"><div class="lbl">Vinst, senaste 30 dagarna</div><div class="val" id="profit"></div></div>
       <div class="stat"><div class="lbl">Mjölk per år</div><div class="val" id="yMilk"></div></div>
       <div class="stat"><div class="lbl">Ägg per år</div><div class="val" id="yEggs"></div></div>
+      <div class="stat"><div class="lbl">Kött per år</div><div class="val" id="yMeat"></div></div>
     </div>
   </section>
 
@@ -103,35 +109,22 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
     <h2>Gården</h2>
     <div class="shop">
       <div class="item">
-        <h3>🐄 Hage: <span id="cows">0</span> kor</h3>
+        <h3>Hage: <span id="cows">0</span> 🐄</h3>
         <div class="penwrap"><div class="pen" id="cowPen"></div></div>
         <p class="meta"><b id="cowArea"></b> totalt</p>
         <div class="bar" aria-hidden="true"><div id="cowBar"></div></div>
         <p class="meta" id="cowMsg"></p>
+        <button id="cBuy" onclick="upg('pasture')"></button>
       </div>
       <div class="item">
-        <h3>🐔 Hönsgård: <span id="hens">0</span> höns · <span id="roos">0</span> 🐓 · <span id="chicks">0</span> 🐥</h3>
+        <h3>Hönsgård: <span id="hens">0</span> 🐔 · <span id="roos">0</span> 🐓 · <span id="chicks">0</span> 🐥</h3>
         <div class="penwrap"><div class="pen henpen" id="henPen"></div></div>
         <p class="meta"><b id="henArea"></b> totalt</p>
         <div class="bar" aria-hidden="true"><div id="henBar"></div></div>
         <p class="meta" id="henMsg"></p>
+        <button id="yBuy" onclick="upg('yard')"></button>
       </div>
     </div>
-  </section>
-
-  <section class="panel" aria-label="Kycklingar och slakteri">
-    <h2>🐥 Flocken &amp; slakteriet</h2>
-    <div class="row">
-      <div class="stat"><div class="lbl">Tuppar</div><div class="val" id="fRoo">0</div></div>
-      <div class="stat"><div class="lbl">Kycklingar</div><div class="val" id="fChick">0</div></div>
-      <div class="stat"><div class="lbl">Slaktfärdiga (≥ 1 200 g)</div><div class="val" id="fReady">0</div></div>
-      <div class="stat"><div class="lbl">Snittvikt kycklingar</div><div class="val" id="fAvg"></div></div>
-      <div class="stat"><div class="lbl">Köttpris</div><div class="val"><span id="fMeat"></span><span id="fMeatT"></span></div></div>
-      <div class="stat"><div class="lbl">Nästa lastbil</div><div class="val" id="fTruck"></div></div>
-    </div>
-    <label style="display:flex;gap:10px;align-items:center;margin:14px 0 8px;font-weight:700"><input type="checkbox" id="truckChk" onchange="S.truck=this.checked;render()" style="width:20px;height:20px"> 🚚 Skicka slaktfärdiga kycklingar till slakteriet (lastbil varje vecka)</label>
-    <p style="margin:0 0 10px;font-size:.85rem;color:var(--muted)">Utan tupp blir det inga kycklingar. En tupp räcker till ca 10 höns. Kycklingar blir vuxna vid 120 dagar och räknas som en halv höna i trängseln. Vuxna djur skickas inte till slakt.</p>
-    <details id="flockDet" ontoggle="renderFlock()"><summary>Visa varje djur</summary><div id="flockList" style="white-space:pre;font-family:ui-monospace,Consolas,monospace;font-size:.78rem;max-height:200px;overflow:auto;margin-top:8px"></div></details>
   </section>
 
   <section class="panel" aria-label="Butik">
@@ -173,6 +166,12 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
     </div>
   </section>
 
+  <section class="panel" aria-label="Kycklingar och slakteri">
+    <h2>🐥 Flocken &amp; slakteriet</h2>
+    <label style="display:flex;gap:10px;align-items:center;margin:0 0 8px;font-weight:700"><input type="checkbox" id="truckChk" onchange="S.truck=this.checked;render()" style="width:20px;height:20px"> 🚚 Skicka slaktfärdiga kycklingar (2 kg) till slakteriet. Lastbilen kommer varannan vecka.</label>
+    <p style="margin:0;font-size:.85rem;color:var(--muted)">Utan tupp blir det inga kycklingar. En tupp räcker till ca 10 höns. Kycklingar når slaktvikt (2 kg) efter ca 36 dagar (tuppkycklingar efter ca 28) och blir vuxna vid 120 dagar. De räknas som en halv höna i trängseln. Vuxna djur skickas inte till slakt.</p>
+  </section>
+
   <section class="panel" aria-label="Uppgraderingar">
     <h2>Uppgradera</h2>
     <div class="shop">
@@ -181,31 +180,6 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
         <p class="meta">Nivå <b id="mLvl">0</b> · +10 % mjölk per ko och nivå</p>
         <button id="mBuy" onclick="upg('milk')"></button>
       </div>
-      <div class="item">
-        <h3>🏡 Bättre hönsutrymmen</h3>
-        <p class="meta">Nivå <b id="hLvl">0</b> · +10 % ägg per höna och nivå</p>
-        <button id="hBuy" onclick="upg('hen')"></button>
-      </div>
-      <div class="item">
-        <h3>🌿 Större hage</h3>
-        <p class="meta">+100 m² utomhus för korna</p>
-        <button id="cBuy" onclick="upg('pasture')"></button>
-      </div>
-      <div class="item">
-        <h3>🐓 Större hönsgård</h3>
-        <p class="meta">+50 m² utrymme för hönsen</p>
-        <button id="yBuy" onclick="upg('yard')"></button>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel" aria-label="Spara">
-    <h2>💾 Spara</h2>
-    <p id="saveStat" style="margin:0 0 10px;font-size:.9rem;color:var(--muted)"></p>
-    <textarea id="saveBox" aria-label="Sparkod" placeholder="Sparkod visas här. Klistra in en sparkod här för att ladda ett sparat spel."></textarea>
-    <div class="btns" style="margin-top:8px">
-      <button onclick="exportSave()">Skapa sparkod</button>
-      <button class="sell" onclick="importSave()">Ladda från sparkod</button>
     </div>
   </section>
 
@@ -218,7 +192,7 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
 <script>
 const FEED={cow:35,hen:0.7,roo:0.7}, BOOST=0.10, NEED={cow:50,hen:4}, ADD={pasture:100,yard:50};
 const YEAR=365;
-const ADULT=120,SLAUGHTER_W=1200,TARGET={h:1900,t:2600},NAMES={cow:['ko','kor'],hen:['höna','höns'],roo:['tupp','tuppar']};
+const ADULT=120,SLAUGHTER_W=2000,TARGET={h:3000,t:3500},NAMES={cow:['ko','kor'],hen:['höna','höns'],roo:['tupp','tuppar']};
 // Varje kyckling/höna/tupp är ett eget objekt: {s:'h'|'t', age:dagar, w:gram}
 function mk(s,age,w){return{s,age,w:w||(age>=ADULT?TARGET[s]*(.9+Math.random()*.2):40)}}
 function recount(){let h=0,r=0,c=0;for(const x of S.flock){if(x.age<ADULT)c++;else if(x.s==='t')r++;else h++}S.hens=h;S.roos=r;S.chicks=c}
@@ -242,7 +216,7 @@ const S={day:1,money:3000,cows:0,hens:0,
   cowP:1500,pCowP:1500,cowTr:0,henP:40,pHenP:40,henTr:0,
   milk:0,milkP:0.45,pMilkP:0.45,milkTr:0,egg:0,eggP:0.25,pEggP:0.25,eggTr:0,
   mLvl:0,mCost:800,hLvl:0,hCost:300,inc:[],exp:[],spent:0,earned:0,pasture:200,yard:40,pCost:600,yCost:250,
-  q:{cow:1,hen:1,roo:1},flock:[],roos:0,chicks:0,truck:false,meatP:2.2,pMeatP:2.2};
+  q:{cow:1,hen:1,roo:1},flock:[],roos:0,chicks:0,truck:false,meatP:2.2,pMeatP:2.2,meat:[]};
 const KEY='gardssim-v1';let resetting=false,sure=false,storeOK=true,lastSave=0;
 function save(){
   if(resetting)return;
@@ -289,7 +263,7 @@ function setQ(t,v){S.q[t]=Math.max(1,Math.floor(Number(v))||1);render()}
 function adj(t,d){setQ(t,S.q[t]+d)}
 function maxQ(t){setQ(t,maxAfford(t))}
 
-const sellP=t=>Math.round(price(t)*0.9);
+const sellP=t=>Math.round(price(t)*(t==='roo'?0.8:0.9));
 function sell(t){
   const n=Math.min(S.q[t],own(t));if(!n)return;
   const gain=n*sellP(t);S.money+=gain;S.earned+=gain;
@@ -322,9 +296,12 @@ function render(){
   $('milkP').textContent=eur(S.milkP)+' / L';$('milkT').innerHTML=arrow(S.milkP,S.pMilkP);
   $('eggP').textContent=eur(S.eggP)+' / st';$('eggT').innerHTML=arrow(S.eggP,S.pEggP);
   $('income').textContent=eur(S.inc.reduce((a,b)=>a+b,0));
-  $('feed').textContent=eur(S.exp.slice(-29).reduce((a,b)=>a+b,0)+S.spent);
+  const inc30=S.inc.reduce((a,b)=>a+b,0),exp30=S.exp.slice(-29).reduce((a,b)=>a+b,0)+S.spent,pr=inc30-exp30;
+  $('feed').textContent=eur(exp30);
+  $('profit').textContent=eur(pr);$('profit').className='val '+(pr>=0?'up':'down');
   $('yMilk').textContent=Math.round(S.cows*perCow*365).toLocaleString('sv-SE')+' L';
   $('yEggs').textContent=Math.round(S.hens*perHen*365).toLocaleString('sv-SE')+' st';
+  $('yMeat').textContent=Math.round(S.meat.filter(m=>S.day-m[0]<56).reduce((a,m)=>a+m[1],0)*365/56).toLocaleString('sv-SE')+' kg';
   $('cowP').textContent=eur(S.cowP,0);$('cowT').innerHTML=arrow(S.cowP,S.pCowP);
   $('henP').textContent=eur(S.henP,0);$('henT').innerHTML=arrow(S.henP,S.pHenP);
   $('rooP').textContent=eur(price('roo'),0);$('rooT').innerHTML=arrow(S.henP,S.pHenP);
@@ -336,22 +313,14 @@ function render(){
     $(t+'Buy').textContent=`Köp ${q} för ${eur(cost,0)}`;
     $(t+'Buy').disabled=!ok;const sn=Math.min(q,own(t));$(t+'Sell').textContent=sn?`Sälj ${sn} för ${eur(sn*sellP(t),0)}`:'Inga att sälja';$(t+'Sell').disabled=!sn;
   }
-  $('mLvl').textContent=S.mLvl;$('hLvl').textContent=S.hLvl;
+  $('mLvl').textContent=S.mLvl;
   $('mBuy').textContent=`Uppgradera för ${eur(S.mCost,0)}`;$('mBuy').disabled=S.money<S.mCost;
-  $('hBuy').textContent=`Uppgradera för ${eur(S.hCost,0)}`;$('hBuy').disabled=S.money<S.hCost;
   renderSpace();renderFlock();syncAnimals();save();
   $('cows').textContent=S.cows;$('hens').textContent=S.hens;$('roos').textContent=S.roos;$('chicks').textContent=S.chicks;
 }
 function renderFlock(){
-  const ch=S.flock.filter(x=>x.age<ADULT),rd=ch.filter(x=>x.w>=SLAUGHTER_W).length,d=(3-S.day%7+7)%7;
-  $('fRoo').textContent=S.roos;$('fChick').textContent=ch.length;$('fReady').textContent=rd;
-  $('fAvg').textContent=ch.length?Math.round(ch.reduce((a,x)=>a+x.w,0)/ch.length).toLocaleString('sv-SE')+' g':'–';
   $('fMeat').textContent=eur(S.meatP)+' / kg';$('fMeatT').innerHTML=arrow(S.meatP,S.pMeatP);
-  $('fTruck').textContent=S.truck?(d?d+' d':'idag'):'Av';$('truckChk').checked=S.truck;
-  if($('flockDet').open){
-    const L=[...S.flock].sort((a,b)=>a.age-b.age).slice(0,100).map(x=>`${x.age<ADULT?'🐥':x.s==='t'?'🐓':'🐔'} ${x.s==='t'?'♂':'♀'} ${String(x.age).padStart(3)} d  ${String(Math.round(x.w)).padStart(5)} g${x.age<ADULT&&x.w>=SLAUGHTER_W?'  ✅ slaktfärdig':''}`);
-    $('flockList').textContent=S.flock.length?L.join('\n')+(S.flock.length>100?`\n… och ${S.flock.length-100} till`:''):'Inga djur ännu.';
-  }
+  $('truckChk').checked=S.truck;
 }
 
 document.addEventListener('pointerdown',e=>{
@@ -394,9 +363,9 @@ function tick(){
   if(S.day%2===0&&S.milk>0){const r=S.milk*S.milkP;S.money+=r;rev+=r;log(`🥛 Sålde ${Math.floor(S.milk)} L mjölk för ${eur(r)}.`);S.milk=0}
   if(S.day%3===0&&S.egg>0){const r=S.egg*S.eggP;S.money+=r;rev+=r;log(`🥚 Sålde ${Math.floor(S.egg)} ägg för ${eur(r)}.`);S.egg=0}
   // Slakteribilen kommer var sjunde dag
-  if(S.day%7===3&&S.truck){
+  if(S.day%14===3&&S.truck){
     const rd=new Set(S.flock.filter(x=>x.age<ADULT&&x.w>=SLAUGHTER_W));
-    if(rd.size){let kg=0;rd.forEach(x=>kg+=x.w/1000);const r=kg*S.meatP;S.flock=S.flock.filter(x=>!rd.has(x));S.money+=r;rev+=r;log(`🚚 Slakteribilen hämtade ${rd.size} kycklingar (${kg.toFixed(1).replace('.',',')} kg) för ${eur(r)}.`)}
+    if(rd.size){let kg=0;rd.forEach(x=>kg+=x.w/1000);const r=kg*S.meatP;S.flock=S.flock.filter(x=>!rd.has(x));S.meat.push([S.day,kg]);S.meat=S.meat.filter(m=>S.day-m[0]<56);S.money+=r;rev+=r;log(`🚚 Slakteribilen hämtade ${rd.size} kycklingar (${kg.toFixed(1).replace('.',',')} kg) för ${eur(r)}.`)}
     else log('🚚 Slakteribilen kom, men inga kycklingar var slaktfärdiga.');
   }
   recount();
@@ -419,7 +388,7 @@ function renderSpace(){
   $('cBuy').textContent=`Köp +${ADD.pasture} m² för ${eur(S.pCost,0)}`;$('cBuy').disabled=S.money<S.pCost;
   $('yBuy').textContent=`Köp +${ADD.yard} m² för ${eur(S.yCost,0)}`;$('yBuy').disabled=S.money<S.yCost;
 }
-const PEN={cow:{id:'cowPen',em:'🐄',size:34,speed:22,ref:1000,base:200},hen:{id:'henPen',em:'🐔',size:24,speed:30,ref:200,base:40}};
+const PEN={cow:{id:'cowPen',em:'🐄',size:34,speed:22,ref:5200,base:200},hen:{id:'henPen',em:'🐔',size:24,speed:30,ref:2540,base:40}};
 const sz=t=>{const c=PEN[t],area=t==='cow'?S.pasture:S.yard;return c.size*Math.max(.4,Math.min(1,Math.sqrt(c.base/area)))};
 const A={cow:[],hen:[]},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -428,7 +397,7 @@ function place(a){a.el.style.transform=`translate(${a.x.toFixed(1)}px,${a.y.toFi
 function syncAnimals(){
   for(const t of ['cow','hen']){
     const c=PEN[t],pen=$(c.id),list=A[t],n=Math.min(t==='cow'?S.cows:S.flock.length,300);
-    const area=t==='cow'?S.pasture:S.yard,k=Math.max(.5,Math.min(1,Math.sqrt(area/c.ref)));
+    const area=t==='cow'?S.pasture:S.yard,k=.35+.65*Math.max(0,Math.min(1,(area-c.base)/(c.ref-c.base)));
     pen.style.width=(k*100)+'%';pen.style.height=(k*100)+'%';
     const s=sz(t),b=penBox(t),mx=Math.max(1,b.w-s),my=Math.max(1,b.h-s);
     while(list.length<n){

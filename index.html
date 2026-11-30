@@ -48,6 +48,9 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
 .tip .tr{display:flex;justify-content:space-between;gap:16px;padding:2px 0;font-variant-numeric:tabular-nums}
 .tip .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:700}
 .tip .nt{color:var(--muted);font-size:.78rem;margin-top:6px}
+#evPanel{border:2px solid var(--accent)}
+.evText{font-size:1.05rem;font-weight:700;margin:0 0 12px}
+.evRes{margin:0 0 12px}
 .gold{color:#8a6500}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gold{color:#e8c04a}}
 :root[data-theme="dark"] .gold{color:#e8c04a}
@@ -92,6 +95,7 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
       <h1>🌾 Gårdssimulator</h1>
       <p class="sub">1 sekund = 1 dag · <span id="day">År 0, Dag 1</span> · <span id="seasonName"></span> <span id="season" style="font-size:1.1rem"></span></p>
       <button class="sell" id="resetBtn" onclick="resetGame()" style="margin-top:8px;min-height:32px;padding:4px 10px;font-size:.8rem">Börja om</button>
+      <button class="sell" id="pauseBtn" onclick="togglePause()" style="margin-top:8px;min-height:32px;padding:4px 10px;font-size:.8rem">⏸ Pausa</button>
     </div>
     <div class="money"><div class="big" id="money">€3 000,00</div><div class="lbl">Likvida medel</div></div>
   </div>
@@ -109,6 +113,11 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
       <div class="stat"><div class="lbl">Ägg per år</div><div class="val" id="yEggs"></div></div>
       <div class="stat"><div class="lbl">Kött per år</div><div class="val" id="yMeat"></div></div>
     </div>
+  </section>
+
+  <section class="panel" id="evPanel" aria-label="Händelse" hidden>
+    <h2>🎲 Händelse</h2>
+    <div id="evBody"></div>
   </section>
 
   <section class="panel" aria-label="Utrymme och välmående">
@@ -195,6 +204,38 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
   </section>
 </div>
 
+<script id="events-js">
+// ===== events.js (kan flyttas till en egen fil som laddas före spelskriptet) =====
+// Varje händelse:
+//  id      unikt namn
+//  weight  relativ sannolikhet (standard 1)
+//  when()  true om händelsen får inträffa just nu (t.ex. () => S.cows > 0)
+//  setup() valfritt. Returnerar v, ett objekt med värden som slumpas en gång när händelsen startar
+//  text(v) händelsetexten
+//  options[] { label(v), cost(v) valfritt (knappen blir inaktiv om man inte har råd), run(v) }
+//          run returnerar { text, bad } där bad:true färgar resultatet rött
+// Hjälpfunktioner från spelet: S (spelets tillstånd), pay(belopp), roll(sannolikhet 0–1), eur(belopp,decimaler), when(S.day).s.f (säsongsfaktor)
+const sickCow=(cost,p,ok,bad)=>{
+  if(!S.cows)return{text:'Kon hann säljas innan du bestämde dig.'};
+  if(cost)pay(cost);
+  if(roll(p))return{text:ok};
+  S.cows--;return{text:bad,bad:true};
+};
+const EVENTS=[
+  {id:'sickCow',weight:1,
+    when:()=>S.cows>0,
+    setup:()=>({vet:600+Math.round(Math.random()*200),feed:Math.round(100*when(S.day).s.f)}),
+    text:()=>'En ko har blivit sjuk.',
+    options:[
+      {label:v=>`Skicka den till veterinären (${eur(v.vet,0)})`,cost:v=>v.vet,
+        run:v=>sickCow(v.vet,1,`Veterinären botade kon. Du betalade ${eur(v.vet,0)}.`,'')},
+      {label:v=>`Ge extra foder, så kanske den klarar sig (${eur(v.feed,0)})`,cost:v=>v.feed,
+        run:v=>sickCow(v.feed,.75,`Extrafodret hjälpte och kon blev frisk. Det kostade ${eur(v.feed,0)}.`,`Extrafodret (${eur(v.feed,0)}) hjälpte inte. Kon dog.`)},
+      {label:()=>'Den klarar sig nog (gratis)',
+        run:()=>sickCow(0,.5,'Kon repade sig av sig själv.','Kon klarade sig inte och dog.')}
+    ]}
+];
+</script>
 <script>
 const FEED={cow:40,hen:0.6,roo:0.6}, BOOST=0.10, NEED={cow:50,hen:4}, ADD={pasture:100,yard:50};
 const YEAR=365;
@@ -222,7 +263,7 @@ const S={day:1,money:3000,cows:0,hens:0,
   cowP:1500,pCowP:1500,cowTr:0,henP:40,pHenP:40,henTr:0,
   milk:0,milkP:0.40,pMilkP:0.40,milkTr:0,egg:0,eggP:0.25,pEggP:0.25,eggTr:0,
   mLvl:0,mCost:1000,hLvl:0,hCost:300,inc:[],exp:[],spent:0,earned:0,pasture:200,yard:40,pCost:600,yCost:250,
-  q:{cow:1,hen:1,roo:1},flock:[],roos:0,chicks:0,truck:false,meatP:2.6,pMeatP:2.6,meat:[],pd:[0,0,0,0,0],expD:[],ip:[0,0,0,0],incD:[]};
+  q:{cow:1,hen:1,roo:1},flock:[],roos:0,chicks:0,truck:false,meatP:2.6,pMeatP:2.6,meat:[],pd:[0,0,0,0,0,0],expD:[],ip:[0,0,0,0],incD:[]};
 const KEY='gardssim-v1';let resetting=false,sure=false,storeOK=true,lastSave=0;
 function save(){
   if(resetting)return;
@@ -306,9 +347,9 @@ function render(){
   $('income').textContent=eur(S.inc.reduce((a,b)=>a+b,0));
   const inc30=S.inc.reduce((a,b)=>a+b,0),exp30=S.exp.slice(-29).reduce((a,b)=>a+b,0)+S.spent,pr=inc30-exp30;
   $('feed').textContent=eur(exp30);
-  const D=[0,0,0,0,0];S.expD.slice(-29).forEach(r=>r.forEach((v,i)=>D[i]+=v));S.pd.forEach((v,i)=>D[i]+=v);
+  const D=[0,0,0,0,0,0];S.expD.slice(-29).forEach(r=>r.forEach((v,i)=>D[i]+=v));S.pd.forEach((v,i)=>D[i]+=v);
   const other=Math.max(0,exp30-D.reduce((a,b)=>a+b,0));
-  const rows=[['🐄 Foder, kor',D[0]],['🐔 Foder, höns och tuppar',D[1]],['🐥 Foder, kycklingar',D[2]],['🛒 Djurköp',D[3]],['⚙️ Uppgraderingar och mark',D[4]]];
+  const rows=[['🐄 Foder, kor',D[0]],['🐔 Foder, höns och tuppar',D[1]],['🐥 Foder, kycklingar',D[2]],['🛒 Djurköp',D[3]],['⚙️ Uppgraderingar och mark',D[4]],['🎲 Händelser',D[5]]];
   if(other>.005)rows.push(['Övrigt (före uppdateringen)',other]);
   $('expTip').innerHTML='<b>Utgifter, senaste 30 dagarna</b>'+rows.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(exp30)}</span></div><div class="nt">Foder dras varje vecka och är dyrast på vintern.</div>`;
   $('profit').textContent=eur(pr);$('profit').className='val '+(pr>=0?'up':'down');
@@ -333,7 +374,7 @@ function render(){
   }
   S.mCost=1000*2**S.mLvl;$('mLvl').textContent=S.mLvl;
   $('mBuy').textContent=S.mLvl>=5?'Max nivå':`Uppgradera för ${eur(S.mCost,0)}`;$('mBuy').disabled=S.mLvl>=5||S.money<S.mCost;
-  renderSpace();renderFlock();syncAnimals();save();
+  renderSpace();renderFlock();syncAnimals();save();updateEv();
   $('cows').textContent=S.cows;$('hens').textContent=S.hens;$('roos').textContent=S.roos;$('chicks').textContent=S.chicks;
 }
 function renderFlock(){
@@ -390,7 +431,7 @@ function tick(){
   recount();
   S.inc.push(rev+S.earned);S.earned=0;S.incD.push(S.ip);S.ip=[0,0,0,0];if(S.incD.length>30)S.incD.shift();if(S.inc.length>30)S.inc.shift();
   if(S.day%7===0&&(S.cows||S.flock.length)){const se=when(S.day).s,f=(S.cows*FEED.cow+(S.hens+S.roos)*FEED.hen+S.chicks*FEED.hen/2)*se.f;S.money-=f;S.spent+=f;S.pd[0]+=S.cows*FEED.cow*se.f;S.pd[1]+=(S.hens+S.roos)*FEED.hen*se.f;S.pd[2]+=S.chicks*FEED.hen/2*se.f;log(`🌾 Veckans foder (${se.e} ${se.n.toLowerCase()}): −${eur(f)}`,true)}
-  S.exp.push(S.spent);S.spent=0;S.expD.push(S.pd);S.pd=[0,0,0,0,0];if(S.expD.length>30)S.expD.shift();if(S.exp.length>30)S.exp.shift();
+  S.exp.push(S.spent);S.spent=0;S.expD.push(S.pd);S.pd=[0,0,0,0,0,0];if(S.expD.length>30)S.expD.shift();if(S.exp.length>30)S.exp.shift();
   const w=when(S.day);
   if(w.doy===1)log(`🎉 Ett nytt år börjar: År ${w.year}!`);
   else if(when(S.day-1).s!==w.s)log(`${w.s.e} ${w.s.n} har kommit.`);
@@ -457,7 +498,48 @@ function frame(now){
 }
 if(!calm)requestAnimationFrame(frame);
 log(S.day>1?'Välkommen tillbaka! Ditt spel sparas automatiskt i webbläsaren.':'Välkommen till gården! Köp djur, uppgradera och följ marknadspriserna.');
-setInterval(tick,1000);render();
+// ----- Paus och slumphändelser -----
+let paused=false,ev=null,evBtns=[];
+const EVENTS_ENABLED=true,EVENT_CHANCE=.2,EVENT_COOLDOWN=20;
+function togglePause(){paused=!paused;$('pauseBtn').textContent=paused?'▶ Fortsätt':'⏸ Pausa'}
+function roll(p){return Math.random()<p}
+function pay(n){S.money-=n;S.spent+=n;S.pd[5]=(S.pd[5]||0)+n}
+function pickEvent(){
+  const ok=EVENTS.filter(e=>!e.when||e.when());if(!ok.length)return null;
+  let r=Math.random()*ok.reduce((a,e)=>a+(e.weight||1),0);
+  for(const e of ok){r-=(e.weight||1);if(r<=0)return e}
+  return ok[ok.length-1];
+}
+function maybeEvent(){
+  if(!EVENTS_ENABLED||(ev&&!ev.done))return;
+  if(S.day-(S.lastEv||0)<EVENT_COOLDOWN||!roll(EVENT_CHANCE))return;
+  const def=pickEvent();if(!def)return;
+  ev={def,vars:def.setup?def.setup():{},done:false};S.lastEv=S.day;showEvent();
+}
+function showEvent(){
+  const {def,vars}=ev,box=$('evBody');$('evPanel').hidden=false;box.textContent='';evBtns=[];
+  const t=document.createElement('p');t.className='evText';t.textContent=def.text(vars);
+  const b=document.createElement('div');b.className='btns';b.style.flexDirection='column';
+  def.options.forEach((o,i)=>{
+    const btn=document.createElement('button'),c=o.cost?o.cost(vars):0;
+    btn.textContent=o.label(vars);btn.disabled=S.money<c;btn.onclick=()=>choose(i);b.appendChild(btn);evBtns.push([btn,c]);
+  });
+  box.append(t,b);log('🎲 '+def.text(vars),true);
+}
+function choose(i){
+  const {def,vars}=ev,o=def.options[i],c=o.cost?o.cost(vars):0;if(S.money<c)return;
+  const r=o.run(vars);ev.done=true;evBtns=[];
+  log('🎲 '+r.text,!!r.bad);
+  const box=$('evBody');box.textContent='';
+  const t=document.createElement('p');t.className='evText';t.textContent=def.text(vars);
+  const ch=document.createElement('p');ch.className='evRes';ch.textContent='Du valde: '+o.label(vars);
+  const res=document.createElement('p');res.className='evRes '+(r.bad?'down':'up');res.style.fontWeight='700';res.textContent=r.text;
+  const ok=document.createElement('button');ok.textContent='OK';ok.onclick=closeEv;
+  box.append(t,ch,res,ok);render();
+}
+function closeEv(){ev=null;evBtns=[];$('evPanel').hidden=true}
+function updateEv(){evBtns.forEach(([b,c])=>b.disabled=S.money<c)}
+setInterval(()=>{if(paused||(ev&&!ev.done))return;tick();maybeEvent()},1000);render();
 </script>
 </body>
 </html>

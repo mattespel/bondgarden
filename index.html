@@ -500,7 +500,7 @@ if(!calm)requestAnimationFrame(frame);
 log(S.day>1?'Välkommen tillbaka! Ditt spel sparas automatiskt i webbläsaren.':'Välkommen till gården! Köp djur, uppgradera och följ marknadspriserna.');
 // ----- Paus och slumphändelser -----
 let paused=false,ev=null,evBtns=[];
-const EVENTS_ENABLED=true,EVENT_CHANCE=.01,EVENT_COOLDOWN=365;
+const EVENTS_ENABLED=false,EVENT_CHANCE=.01,EVENT_COOLDOWN=365;
 function togglePause(){paused=!paused;$('pauseBtn').textContent=paused?'▶ Fortsätt':'⏸ Pausa'}
 function roll(p){return Math.random()<p}
 function pay(n){S.money-=n;S.spent+=n;S.pd[5]=(S.pd[5]||0)+n}

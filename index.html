@@ -42,15 +42,21 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
 .stat .val{font-size:1.15rem;font-weight:700;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.down{color:var(--down)}
 .cost{color:var(--down)}
-.stat.hasTip{position:relative;cursor:help}
+.hasTip{position:relative;cursor:help}
 .tip{display:none;position:absolute;z-index:5;left:0;top:100%;margin-top:6px;width:max-content;min-width:100%;max-width:min(320px,calc(100vw - 32px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.2);font-size:.85rem;font-weight:400}
-.stat.hasTip:hover .tip,.stat.hasTip:focus .tip,.stat.hasTip.open .tip{display:block}
+.hasTip:hover .tip,.hasTip:focus .tip,.hasTip.open .tip{display:block}
 .tip .tr{display:flex;justify-content:space-between;gap:16px;padding:2px 0;font-variant-numeric:tabular-nums}
 .tip .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:700}
 .tip .nt{color:var(--muted);font-size:.78rem;margin-top:6px}
-#evPanel{border:2px solid var(--accent)}
-.evText{font-size:1.05rem;font-weight:700;margin:0 0 12px}
-.evRes{margin:0 0 12px}
+.penwrap{position:relative;overflow:hidden}
+.snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.sub{font-size:.95rem;margin:0 0 8px;color:var(--muted)}
+.shop+.sub{margin-top:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.grp h3{font-size:.95rem;margin:0 0 6px}
+.ln{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.grp h3+.ln{border-top:0}
+.grp .val{font-size:1rem;text-align:right}
 .gold{color:#8a6500}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gold{color:#e8c04a}}
 :root[data-theme="dark"] .gold{color:#e8c04a}
@@ -102,29 +108,35 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
 
   <section class="panel" aria-label="Läget på gården">
     <h2>Läget just nu</h2>
-    <div class="row">
-      <div class="stat"><div class="lbl">Mjölkpris</div><div class="val"><span id="milkP"></span><span id="milkT"></span></div></div>
-      <div class="stat"><div class="lbl">Äggpris</div><div class="val"><span id="eggP"></span><span id="eggT"></span></div></div>
-      <div class="stat"><div class="lbl">Kycklingpris (slaktvikt)</div><div class="val"><span id="fMeat"></span><span id="fMeatT"></span></div></div>
-      <div class="stat hasTip" tabindex="0" role="button" aria-label="Visa detaljer om inkomst" onmouseenter="posTip(this)" onfocus="posTip(this)" onclick="this.classList.toggle('open');posTip(this)" onkeydown="if(event.key==='Escape')this.classList.remove('open')"><div class="lbl">Inkomst, senaste 30 dagarna ⓘ</div><div class="val gold" id="income"></div><div class="tip" id="incTip"></div></div>
-      <div class="stat hasTip" tabindex="0" role="button" aria-label="Visa detaljer om utgifter" onmouseenter="posTip(this)" onfocus="posTip(this)" onclick="this.classList.toggle('open');posTip(this)" onkeydown="if(event.key==='Escape')this.classList.remove('open')"><div class="lbl">Utgifter, senaste 30 dagarna ⓘ</div><div class="val cost" id="feed"></div><div class="tip" id="expTip"></div></div>
-      <div class="stat"><div class="lbl">Vinst, senaste 30 dagarna</div><div class="val" id="profit"></div></div>
-      <div class="stat"><div class="lbl">Mjölk per år</div><div class="val" id="yMilk"></div></div>
-      <div class="stat"><div class="lbl">Ägg per år</div><div class="val" id="yEggs"></div></div>
-      <div class="stat"><div class="lbl">Kött per år</div><div class="val" id="yMeat"></div></div>
+    <div class="grid3">
+      <div class="stat grp">
+        <h3>Priser</h3>
+        <div class="ln"><span class="lbl">🥛 Mjölk</span><span class="val"><span id="milkP"></span><span id="milkT"></span></span></div>
+        <div class="ln"><span class="lbl">🥚 Ägg</span><span class="val"><span id="eggP"></span><span id="eggT"></span></span></div>
+        <div class="ln"><span class="lbl">🍗 Kyckling (slaktvikt)</span><span class="val"><span id="fMeat"></span><span id="fMeatT"></span></span></div>
+        <div class="ln"><span class="lbl">🥩 Nötkött (slaktvikt)</span><span class="val"><span id="fBeef"></span><span id="fBeefT"></span></span></div>
+      </div>
+      <div class="stat grp">
+        <h3>Ekonomi, senaste 30 dagarna</h3>
+        <div class="ln hasTip" tabindex="0" role="button" aria-label="Visa detaljer om inkomst" onmouseenter="posTip(this)" onfocus="posTip(this)" onclick="this.classList.toggle('open');posTip(this)" onkeydown="if(event.key==='Escape')this.classList.remove('open')"><span class="lbl">💰 Inkomst ⓘ</span><span class="val gold" id="income"></span><div class="tip" id="incTip"></div></div>
+        <div class="ln hasTip" tabindex="0" role="button" aria-label="Visa detaljer om utgifter" onmouseenter="posTip(this)" onfocus="posTip(this)" onclick="this.classList.toggle('open');posTip(this)" onkeydown="if(event.key==='Escape')this.classList.remove('open')"><span class="lbl">🧾 Utgifter ⓘ</span><span class="val cost" id="feed"></span><div class="tip" id="expTip"></div></div>
+        <div class="ln"><span class="lbl">📈 Vinst</span><span class="val" id="profit"></span></div>
+      </div>
+      <div class="stat grp">
+        <h3>Årsproduktion</h3>
+        <div class="ln"><span class="lbl">🥛 Mjölk</span><span class="val" id="yMilk"></span></div>
+        <div class="ln"><span class="lbl">🥚 Ägg</span><span class="val" id="yEggs"></span></div>
+        <div class="ln"><span class="lbl">🍗 Kyckling</span><span class="val" id="yMeat"></span></div>
+        <div class="ln"><span class="lbl">🥩 Nötkött</span><span class="val" id="yBeef"></span></div>
+      </div>
     </div>
-  </section>
-
-  <section class="panel" id="evPanel" aria-label="Händelse" hidden>
-    <h2>🎲 Händelse</h2>
-    <div id="evBody"></div>
   </section>
 
   <section class="panel" aria-label="Utrymme och välmående">
     <h2>Gården</h2>
     <div class="shop">
       <div class="item">
-        <h3>Hage: <span id="cows">0</span> 🐄</h3>
+        <h3>Hage: <span id="cows">0</span> 🐄 · <span id="bulls">0</span> 🐂 · <span id="calves">0</span> 🐮</h3>
         <div class="penwrap"><div class="pen" id="cowPen"></div></div>
         <p class="meta"><b id="cowArea"></b> totalt<span id="cowSad"></span></p>
         <div class="bar" aria-hidden="true"><div id="cowBar"></div></div>
@@ -144,6 +156,7 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
 
   <section class="panel" aria-label="Butik">
     <h2>Köp djur</h2>
+    <h3 class="sub">🐄 Nötkreatur</h3>
     <div class="shop">
       <div class="item">
         <h3>🐄 Ko</h3>
@@ -156,6 +169,20 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
         </div>
         <div class="btns"><button id="cowBuy" onclick="buy('cow')"></button><button id="cowSell" class="sell" onclick="sell('cow')"></button></div>
       </div>
+      <div class="item">
+        <h3>🐂 Tjur</h3>
+        <p class="meta">Pris: <b id="bullP"></b><span id="bullT"></span> / st<br>Befruktar ca 25 kor. Utan tjur föds inga kalvar. Kor är dräktiga i 283 dagar · foder <b>€40,00</b>/vecka</p>
+        <div class="qty">
+          <button class="step" onclick="adj('bull',-1)" aria-label="Minska antal tjurar">−</button>
+          <input id="bullQ" type="number" min="1" value="1" aria-label="Antal tjurar" oninput="setQ('bull',this.value)">
+          <button class="step" onclick="adj('bull',1)" aria-label="Öka antal tjurar">+</button>
+          <button class="max" onclick="maxQ('bull')">Max</button>
+        </div>
+        <div class="btns"><button id="bullBuy" onclick="buy('bull')"></button><button id="bullSell" class="sell" onclick="sell('bull')"></button></div>
+      </div>
+    </div>
+    <h3 class="sub">🐔 Fjäderfä</h3>
+    <div class="shop">
       <div class="item">
         <h3>🐔 Höna</h3>
         <p class="meta">Pris: <b id="henP"></b><span id="henT"></span> / st<br><b id="henProd"></b> ägg/dag · foder <b>€0,60</b>/vecka</p>
@@ -181,10 +208,13 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
     </div>
   </section>
 
-  <section class="panel" aria-label="Kycklingar och slakteri">
-    <h2>🐥 Flocken &amp; slakteriet</h2>
-    <label style="display:flex;gap:10px;align-items:center;margin:0 0 8px;font-weight:700"><input type="checkbox" id="truckChk" onchange="S.truck=this.checked;render()" style="width:20px;height:20px"> 🚚 Skicka slaktfärdiga kycklingar (2 kg) till slakteriet. Lastbilen kommer varannan vecka.</label>
-    <p style="margin:0;font-size:.85rem;color:var(--muted)">Utan tupp blir det inga kycklingar. En tupp räcker till ca 10 höns. Kycklingar når slaktvikt (2 kg) efter ca 36 dagar (tuppkycklingar efter ca 28) och blir vuxna vid 120 dagar. De räknas som en halv höna i trängseln. Är hönsgården överfull föds färre kycklingar, de växer långsammare och kan bli sjuka och dö. Vuxna djur skickas inte till slakt.</p>
+  <section class="panel" aria-label="Slakteri">
+    <h2>🚚 Slakteribilen</h2>
+    <p style="margin:0 0 12px;font-size:.85rem;color:var(--muted)">Lastbilen kommer varannan vecka och hämtar de unga djur du valt, så fort de nått slaktvikt.</p>
+    <label style="display:flex;gap:10px;align-items:center;margin:0 0 8px;font-weight:700"><input type="checkbox" id="truckChk" onchange="S.truck=this.checked;render()" style="width:20px;height:20px"> 🐥 Skicka slaktfärdiga kycklingar (2 kg)</label>
+    <label style="display:flex;gap:10px;align-items:center;margin:0 0 8px;font-weight:700"><input type="checkbox" id="truckChkC" onchange="S.truckC=this.checked;render()" style="width:20px;height:20px"> 🐮 Skicka slaktfärdiga kalvar (400 kg)</label>
+    <p style="margin:4px 0 6px;font-size:.85rem;color:var(--muted)"><b>Kycklingar:</b> utan tupp blir det inga kycklingar. En tupp räcker till ca 10 höns. De når slaktvikt efter ca 36 dagar (tuppkycklingar efter ca 28) och blir vuxna vid 120 dagar. De räknas som en halv höna i trängseln. Är hönsgården överfull föds färre kycklingar, de växer långsammare och kan bli sjuka och dö.</p>
+    <p style="margin:0;font-size:.85rem;color:var(--muted)"><b>Kalvar:</b> utan tjur föds inga kalvar. De når slaktvikt efter ca 300 dagar (tjurkalvar efter ca 195) och blir vuxna vid 450 dagar. Är hagen överfull växer de långsammare. Vuxna djur skickas inte till slakt.</p>
   </section>
 
   <section class="panel" aria-label="Uppgraderingar">
@@ -204,47 +234,19 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
   </section>
 </div>
 
-<script id="events-js">
-// ===== events.js (kan flyttas till en egen fil som laddas före spelskriptet) =====
-// Varje händelse:
-//  id      unikt namn
-//  weight  relativ sannolikhet (standard 1)
-//  when()  true om händelsen får inträffa just nu (t.ex. () => S.cows > 0)
-//  setup() valfritt. Returnerar v, ett objekt med värden som slumpas en gång när händelsen startar
-//  text(v) händelsetexten
-//  options[] { label(v), cost(v) valfritt (knappen blir inaktiv om man inte har råd), run(v) }
-//          run returnerar { text, bad } där bad:true färgar resultatet rött
-// Hjälpfunktioner från spelet: S (spelets tillstånd), pay(belopp), roll(sannolikhet 0–1), eur(belopp,decimaler), when(S.day).s.f (säsongsfaktor)
-const sickCow=(cost,p,ok,bad)=>{
-  if(!S.cows)return{text:'Kon hann säljas innan du bestämde dig.'};
-  if(cost)pay(cost);
-  if(roll(p))return{text:ok};
-  S.cows--;return{text:bad,bad:true};
-};
-const EVENTS=[
-  {id:'sickCow',weight:1,
-    when:()=>S.cows>0,
-    setup:()=>({vet:600+Math.round(Math.random()*200),feed:Math.round(100*when(S.day).s.f)}),
-    text:()=>'En ko har blivit sjuk.',
-    options:[
-      {label:v=>`Skicka den till veterinären (${eur(v.vet,0)})`,cost:v=>v.vet,
-        run:v=>sickCow(v.vet,1,`Veterinären botade kon. Du betalade ${eur(v.vet,0)}.`,'')},
-      {label:v=>`Ge extra foder, så kanske den klarar sig (${eur(v.feed,0)})`,cost:v=>v.feed,
-        run:v=>sickCow(v.feed,.75,`Extrafodret hjälpte och kon blev frisk. Det kostade ${eur(v.feed,0)}.`,`Extrafodret (${eur(v.feed,0)}) hjälpte inte. Kon dog.`)},
-      {label:()=>'Den klarar sig nog (gratis)',
-        run:()=>sickCow(0,.5,'Kon repade sig av sig själv.','Kon klarade sig inte och dog.')}
-    ]}
-];
-</script>
 <script>
 const FEED={cow:40,hen:0.6,roo:0.6}, BOOST=0.10, NEED={cow:50,hen:4}, ADD={pasture:100,yard:50};
 const YEAR=365;
-const ADULT=120,SLAUGHTER_W=2000,TARGET={h:3000,t:3500},NAMES={cow:['ko','kor'],hen:['höna','höns'],roo:['tupp','tuppar']};
+const ADULT=120,SLAUGHTER_W=2000,TARGET={h:3000,t:3500},NAMES={cow:['ko','kor'],hen:['höna','höns'],roo:['tupp','tuppar'],bull:['tjur','tjurar']};
 // Varje kyckling/höna/tupp är ett eget objekt: {s:'h'|'t', age:dagar, w:gram}
 function mk(s,age,w){return{s,age,w:w||(age>=ADULT?TARGET[s]*(.9+Math.random()*.2):40)}}
-function recount(){let h=0,r=0,c=0;for(const x of S.flock){if(x.age<ADULT)c++;else if(x.s==='t')r++;else h++}S.hens=h;S.roos=r;S.chicks=c}
+function recount(){let h=0,r=0,c=0;for(const x of S.flock){if(x.age<ADULT)c++;else if(x.s==='t')r++;else h++}S.hens=h;S.roos=r;S.chicks=c;let f=0,b=0,k=0,pg=0;for(const x of S.herd){if(x.age<COW_ADULT)k++;else if(x.s==='m')b++;else{f++;if(x.due>S.day)pg++}}S.cows=f;S.bulls=b;S.calves=k;S.preg=pg}
 const henLoad=()=>S.hens+S.roos+S.chicks*.5;
-const own=t=>t==='cow'?S.cows:t==='roo'?S.roos:S.hens;
+const COW_ADULT=450,BEEF_W=400,cowLoad=()=>S.cows+S.bulls+S.calves*.5;
+// Nötkreatur: {s:'f'|'m', age:dagar}. Kalvar blir vuxna vid 450 dagar.
+function mkC(s,age){return{s,age,w:age>=COW_ADULT?(s==='m'?850:650)*(.9+Math.random()*.2):40}}
+function takeC(s,n){for(const pass of[0,1])for(let i=S.herd.length-1;i>=0&&n>0;i--){const x=S.herd[i];if(x.age>=COW_ADULT&&x.s===s&&(pass||!x.due)){S.herd.splice(i,1);n--}}recount()}
+const own=t=>t==='cow'?S.cows:t==='bull'?S.bulls:t==='roo'?S.roos:S.hens;
 function take(s,n){for(let i=S.flock.length-1;i>=0&&n>0;i--){const x=S.flock[i];if(x.age>=ADULT&&x.s===s){S.flock.splice(i,1);n--}}recount()}
 const SEASONS=[
   {n:'Vår',e:'🌱',f:0.6},
@@ -257,13 +259,13 @@ function when(d){
   const idx=doy>=335?3:doy>=244?2:doy>=152?1:doy>=60?0:3;
   return{year:Math.floor((d-1)/YEAR),doy,s:SEASONS[idx]};
 }
-function welfare(t,extra){const n=(t==='cow'?S.cows:henLoad())+(extra||0),area=t==='cow'?S.pasture:S.yard;return n===0?1:Math.min(1,area/n/NEED[t])}
+function welfare(t,extra){const n=(t==='cow'?cowLoad():henLoad())+(extra||0),area=t==='cow'?S.pasture:S.yard;return n===0?1:Math.min(1,area/n/NEED[t])}
 const mult=t=>0.2+0.8*welfare(t);
 const S={day:1,money:3000,cows:0,hens:0,
   cowP:1500,pCowP:1500,cowTr:0,henP:40,pHenP:40,henTr:0,
-  milk:0,milkP:0.40,pMilkP:0.40,milkTr:0,egg:0,eggP:0.25,pEggP:0.25,eggTr:0,
+  milk:0,milkP:0.36,pMilkP:0.36,milkTr:0,egg:0,eggP:0.25,pEggP:0.25,eggTr:0,
   mLvl:0,mCost:1000,hLvl:0,hCost:300,inc:[],exp:[],spent:0,earned:0,pasture:200,yard:40,pCost:600,yCost:250,
-  q:{cow:1,hen:1,roo:1},flock:[],roos:0,chicks:0,truck:false,meatP:2.6,pMeatP:2.6,meat:[],pd:[0,0,0,0,0,0],expD:[],ip:[0,0,0,0],incD:[]};
+  q:{cow:1,hen:1,roo:1,bull:1},flock:[],roos:0,chicks:0,herd:[],bulls:0,calves:0,preg:0,truck:false,truckC:false,beefP:1.8,pBeefP:1.8,beef:[],meatP:1.8,pMeatP:1.8,meat:[],pd:[0,0,0,0,0,0],expD:[],ip:[0,0,0,0,0],incD:[]};
 const KEY='gardssim-v1';let resetting=false,sure=false,storeOK=true,lastSave=0;
 function save(){
   if(resetting)return;
@@ -274,7 +276,7 @@ function save(){
 function load(){
   try{
     const d=JSON.parse(localStorage.getItem(KEY));
-    if(d&&typeof d.money==='number'){Object.assign(S,d);S.q=Object.assign({cow:1,hen:1,roo:1},S.q);if(!d.flock)S.flock=Array.from({length:d.hens||0},()=>mk('h',200))}
+    if(d&&typeof d.money==='number'){Object.assign(S,d);S.q=Object.assign({cow:1,hen:1,roo:1,bull:1},S.q);if(!d.flock)S.flock=Array.from({length:d.hens||0},()=>mk('h',200));if(!d.herd)S.herd=Array.from({length:d.cows||0},()=>mkC('f',COW_ADULT+200))}
   }catch(e){}
 }
 function resetGame(){
@@ -291,7 +293,7 @@ function importSave(){
   try{
     const d=JSON.parse(decodeURIComponent(escape(atob($('saveBox').value.trim()))));
     if(!d||typeof d.money!=='number'||typeof d.day!=='number')throw new Error('bad');
-    Object.assign(S,d);S.q=Object.assign({cow:1,hen:1,roo:1},S.q);if(!d.flock)S.flock=Array.from({length:d.hens||0},()=>mk('h',200));
+    Object.assign(S,d);S.q=Object.assign({cow:1,hen:1,roo:1,bull:1},S.q);if(!d.flock)S.flock=Array.from({length:d.hens||0},()=>mk('h',200));if(!d.herd)S.herd=Array.from({length:d.cows||0},()=>mkC('f',COW_ADULT+200));
     log('📂 Sparat spel laddat.');render();
   }catch(e){log('Ogiltig sparkod. Kontrollera att hela koden är inklistrad.',true)}
 }
@@ -299,7 +301,7 @@ load();
 const $=id=>document.getElementById(id);
 const eur=(n,d=2)=>'€'+n.toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d});
 const arrow=(a,b)=>a>b?'<span class="up"> ▲</span>':a<b?'<span class="down"> ▼</span>':'';
-const price=t=>t==='cow'?S.cowP:t==='roo'?Math.round(S.henP*1.5):S.henP;
+const price=t=>t==='cow'?S.cowP:t==='bull'?Math.round(S.cowP*1.2):t==='roo'?Math.round(S.henP*1.5):S.henP;
 
 function log(msg,warn){
   const w=when(S.day),e=document.createElement('div');if(warn)e.className='warn';
@@ -310,18 +312,18 @@ function setQ(t,v){S.q[t]=Math.max(1,Math.floor(Number(v))||1);render()}
 function adj(t,d){setQ(t,S.q[t]+d)}
 function maxQ(t){setQ(t,maxAfford(t))}
 
-const sellP=t=>Math.round(price(t)*(t==='roo'?0.8:0.9));
+const sellP=t=>Math.round(price(t)*(t==='roo'||t==='bull'?0.4:0.5));
 function sell(t){
   const n=Math.min(S.q[t],own(t));if(!n)return;
   const gain=n*sellP(t);S.money+=gain;S.earned+=gain;S.ip[3]+=gain;
-  if(t==='cow')S.cows-=n;else take(t==='roo'?'t':'h',n);
+  if(t==='cow'||t==='bull')takeC(t==='bull'?'m':'f',n);else take(t==='roo'?'t':'h',n);
   log(`Du sålde ${n} ${NAMES[t][n>1?1:0]} för ${eur(gain,0)}.`);render();
 }
 function buy(t){
   const n=S.q[t],cost=n*price(t);
   if(S.money<cost)return;
   S.money-=cost;S.spent+=cost;S.pd[3]+=cost;
-  if(t==='cow'){S.cows+=n;log(`Du köpte ${n} ${n>1?'kor':'ko'} för ${eur(cost,0)}.`)}
+  if(t==='cow'||t==='bull'){for(let i=0;i<n;i++)S.herd.push(mkC(t==='bull'?'m':'f',COW_ADULT+10+Math.floor(Math.random()*300)));recount();log(`Du köpte ${n} ${NAMES[t][n>1?1:0]} för ${eur(cost,0)}.`)}
   else{const s=t==='roo'?'t':'h';for(let i=0;i<n;i++)S.flock.push(mk(s,ADULT+10+Math.floor(Math.random()*200)));recount();log(`Du köpte ${n} ${NAMES[t][n>1?1:0]} för ${eur(cost,0)}.`)}
   S.q[t]=1;render();
 }
@@ -347,26 +349,27 @@ function render(){
   $('income').textContent=eur(S.inc.reduce((a,b)=>a+b,0));
   const inc30=S.inc.reduce((a,b)=>a+b,0),exp30=S.exp.slice(-29).reduce((a,b)=>a+b,0)+S.spent,pr=inc30-exp30;
   $('feed').textContent=eur(exp30);
-  const D=[0,0,0,0,0,0];S.expD.slice(-29).forEach(r=>r.forEach((v,i)=>D[i]+=v));S.pd.forEach((v,i)=>D[i]+=v);
+  const D=[0,0,0,0,0,0];S.expD.slice(-29).forEach(r=>r.forEach((v,i)=>{if(i<6)D[i]+=v}));S.pd.forEach((v,i)=>{if(i<6)D[i]+=v});
   const other=Math.max(0,exp30-D.reduce((a,b)=>a+b,0));
-  const rows=[['🐄 Foder, kor',D[0]],['🐔 Foder, höns och tuppar',D[1]],['🐥 Foder, kycklingar',D[2]],['🛒 Djurköp',D[3]],['⚙️ Uppgraderingar och mark',D[4]],['🎲 Händelser',D[5]]];
+  const rows=[['🐄 Foder, nötkreatur',D[0]],['🐔 Foder, höns och tuppar',D[1]],['🐥 Foder, kycklingar',D[2]],['🛒 Djurköp',D[3]],['⚙️ Uppgraderingar och mark',D[4]],['🩺 Veterinär och arbete',D[5]]];
   if(other>.005)rows.push(['Övrigt (före uppdateringen)',other]);
-  $('expTip').innerHTML='<b>Utgifter, senaste 30 dagarna</b>'+rows.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(exp30)}</span></div><div class="nt">Foder dras varje vecka och är dyrast på vintern.</div>`;
+  $('expTip').innerHTML='<b>Utgifter, senaste 30 dagarna</b>'+rows.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(exp30)}</span></div><div class="nt">Foder, veterinär och arbete dras varje vecka. Foder är dyrast på vintern.</div>`;
   $('profit').textContent=eur(pr);$('profit').className='val '+(pr>=0?'up':'down');
-  const I=[0,0,0,0];S.incD.forEach(r=>r.forEach((v,i)=>I[i]+=v));
+  const I=[0,0,0,0,0];S.incD.forEach(r=>r.forEach((v,i)=>I[i]+=v));
   const oi=Math.max(0,inc30-I.reduce((a,b)=>a+b,0));
-  const ir=[['🥛 Mjölk',I[0]],['🥚 Ägg',I[1]],['🚚 Kycklingar till slakt',I[2]],['🐾 Sålda djur',I[3]]];
+  const ir=[['🥛 Mjölk',I[0]],['🥚 Ägg',I[1]],['🚚 Kycklingar till slakt',I[2]],['🐾 Sålda djur',I[3]],['🥩 Kalvar till slakt',I[4]]];
   if(oi>.005)ir.push(['Övrigt (före uppdateringen)',oi]);
   $('incTip').innerHTML='<b>Inkomst, senaste 30 dagarna</b>'+ir.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(inc30)}</span></div><div class="nt">Mjölk säljs varannan dag, ägg var tredje dag och slaktbilen kommer varannan vecka.</div>`;
   $('yMilk').textContent=Math.round(S.cows*perCow*365).toLocaleString('sv-SE')+' L';
   $('yEggs').textContent=Math.round(S.hens*perHen*365).toLocaleString('sv-SE')+' st';
   $('yMeat').textContent=Math.round(S.meat.filter(m=>S.day-m[0]<56).reduce((a,m)=>a+m[1],0)*365/56).toLocaleString('sv-SE')+' kg';
+  $('yBeef').textContent=Math.round(S.beef.filter(m=>S.day-m[0]<56).reduce((a,m)=>a+m[1],0)*365/56).toLocaleString('sv-SE')+' kg';
   $('cowP').textContent=eur(S.cowP,0);$('cowT').innerHTML=arrow(S.cowP,S.pCowP);
   $('henP').textContent=eur(S.henP,0);$('henT').innerHTML=arrow(S.henP,S.pHenP);
-  $('rooP').textContent=eur(price('roo'),0);$('rooT').innerHTML=arrow(S.henP,S.pHenP);
+  $('rooP').textContent=eur(price('roo'),0);$('rooT').innerHTML=arrow(S.henP,S.pHenP);$('bullP').textContent=eur(price('bull'),0);$('bullT').innerHTML=arrow(S.cowP,S.pCowP);
   $('cowProd').textContent=perCow.toFixed(1).replace('.',',');
   $('henProd').textContent=perHen.toFixed(1).replace('.',',');
-  for(const t of ['cow','hen','roo']){
+  for(const t of ['cow','hen','roo','bull']){
     const q=S.q[t],cost=q*price(t),ok=S.money>=cost;
     if(document.activeElement!==$(t+'Q'))$(t+'Q').value=q;
     $(t+'Buy').textContent=`Köp ${q} för ${eur(cost,0)}`;
@@ -374,12 +377,12 @@ function render(){
   }
   S.mCost=1000*2**S.mLvl;$('mLvl').textContent=S.mLvl;
   $('mBuy').textContent=S.mLvl>=5?'Max nivå':`Uppgradera för ${eur(S.mCost,0)}`;$('mBuy').disabled=S.mLvl>=5||S.money<S.mCost;
-  renderSpace();renderFlock();syncAnimals();save();updateEv();
-  $('cows').textContent=S.cows;$('hens').textContent=S.hens;$('roos').textContent=S.roos;$('chicks').textContent=S.chicks;
+  renderSpace();renderFlock();syncAnimals();save();
+  $('cows').textContent=S.cows;$('bulls').textContent=S.bulls;$('calves').textContent=S.calves;$('hens').textContent=S.hens;$('roos').textContent=S.roos;$('chicks').textContent=S.chicks;
 }
 function renderFlock(){
-  $('fMeat').textContent=eur(S.meatP)+' / kg';$('fMeatT').innerHTML=arrow(S.meatP,S.pMeatP);
-  $('truckChk').checked=S.truck;
+  $('fMeat').textContent=eur(S.meatP)+' / kg';$('fMeatT').innerHTML=arrow(S.meatP,S.pMeatP);$('fBeef').textContent=eur(S.beefP)+' / kg';$('fBeefT').innerHTML=arrow(S.beefP,S.pBeefP);
+  $('truckChk').checked=S.truck;$('truckChkC').checked=S.truckC;
 }
 
 document.addEventListener('pointerdown',e=>{
@@ -398,11 +401,12 @@ function tick(){
   if(Math.random()<.25)S.eggTr=(Math.random()-.5)*.03;
   if(Math.random()<.2)S.cowTr=(Math.random()-.5)*40;
   if(Math.random()<.2)S.henTr=(Math.random()-.5)*3;
-  S.milkP=Math.max(.24,Math.min(.65,S.milkP+S.milkTr+(Math.random()-.5)*.01));
+  S.milkP=Math.max(.22,Math.min(.58,S.milkP+S.milkTr+(Math.random()-.5)*.01));
   S.eggP=Math.max(.12,Math.min(.5,S.eggP+S.eggTr+(Math.random()-.5)*.01));
   S.cowP=Math.round(Math.max(1100,Math.min(2200,S.cowP+S.cowTr+(Math.random()-.5)*10)));
   S.henP=Math.round(Math.max(25,Math.min(80,S.henP+S.henTr+(Math.random()-.5))));
-  S.meatP=Math.max(2,Math.min(3.6,S.meatP+(Math.random()-.5)*.06));
+  S.meatP=Math.max(1.4,Math.min(2.6,S.meatP+(Math.random()-.5)*.06));
+  S.pBeefP=S.beefP;S.beefP=Math.max(1.4,Math.min(2.4,S.beefP+(Math.random()-.5)*.05));
   S.milk+=S.cows*30*(1+S.mLvl*BOOST)*mult('cow');
   S.egg+=S.hens*(1+S.hLvl*BOOST)*mult('hen');
   // Åldrande, tillväxt och kläckning
@@ -419,6 +423,20 @@ function tick(){
   if(born)log(`🐣 ${born} kycklingar kläcktes!`);
   if(grown)log(`🐔 ${grown} kycklingar blev vuxna.`);
   if(S.day%7===5){const w=welfare('hen');if(w<1){const p=.06*(1-w),before=S.flock.length;S.flock=S.flock.filter(x=>x.age>=ADULT||Math.random()>=p);const dead=before-S.flock.length;if(dead)log(`🤒 ${dead} ${dead>1?'kycklingar':'kyckling'} blev sjuka och dog eftersom hönsgården är överfull.`,true)}}
+  {const cc=S.cows?Math.min(1,S.bulls*25/S.cows):0;let cb=0,cg=0;
+    for(const x of S.herd.slice()){
+      x.age++;
+      if(x.age<COW_ADULT){const w0=x.w||40;x.w=w0+((x.s==='m'?850:650)-w0)*0.003*mult('cow')}
+      if(x.age===COW_ADULT)cg++;
+      else if(x.s==='f'&&x.age>COW_ADULT){
+        // Dräktig i 283 dagar, vilar sedan ca 90 dagar innan hon kan bli dräktig igen
+        if(x.due){if(S.day>=x.due){x.due=0;x.rest=S.day+90;S.herd.push(mkC(Math.random()<.5?'m':'f',0));cb++}}
+        else if(S.day>=(x.rest||0)&&Math.random()<0.02*cc*welfare('cow'))x.due=S.day+283;
+      }
+    }
+    if(cb)log(`🐮 ${cb} ${cb>1?'kalvar':'kalv'} föddes!`);
+    if(cg)log(`🐄 ${cg} ${cg>1?'kalvar':'kalv'} blev vuxna.`);
+  }
   let rev=0;
   if(S.day%2===0&&S.milk>0){const r=S.milk*S.milkP;S.money+=r;rev+=r;S.ip[0]+=r;log(`🥛 Sålde ${Math.floor(S.milk)} L mjölk för ${eur(r)}.`);S.milk=0}
   if(S.day%3===0&&S.egg>0){const r=S.egg*S.eggP;S.money+=r;rev+=r;S.ip[1]+=r;log(`🥚 Sålde ${Math.floor(S.egg)} ägg för ${eur(r)}.`);S.egg=0}
@@ -428,9 +446,16 @@ function tick(){
     if(rd.size){let kg=0;rd.forEach(x=>kg+=x.w/1000);const r=kg*S.meatP;S.flock=S.flock.filter(x=>!rd.has(x));S.meat.push([S.day,kg]);S.meat=S.meat.filter(m=>S.day-m[0]<56);S.money+=r;rev+=r;S.ip[2]+=r;log(`🚚 Slakteribilen hämtade ${rd.size} kycklingar (${kg.toFixed(1).replace('.',',')} kg) för ${eur(r)}.`)}
     else log('🚚 Slakteribilen kom, men inga kycklingar var slaktfärdiga.');
   }
+  if(S.day%14===3&&S.truckC){
+    const rc=new Set(S.herd.filter(x=>x.age<COW_ADULT&&(x.w||0)>=BEEF_W));
+    if(rc.size){let kg=0;rc.forEach(x=>kg+=x.w);const r=kg*S.beefP;S.herd=S.herd.filter(x=>!rc.has(x));S.money+=r;rev+=r;S.ip[4]=(S.ip[4]||0)+r;S.beef.push([S.day,kg]);S.beef=S.beef.filter(m=>S.day-m[0]<56);log(`🚚 Slakteribilen hämtade ${rc.size} ${rc.size>1?'kalvar':'kalv'} (${Math.round(kg).toLocaleString('sv-SE')} kg) för ${eur(r)}.`)}
+    else if(!S.truck)log('🚚 Slakteribilen kom, men inga kalvar var slaktfärdiga.');
+  }
   recount();
-  S.inc.push(rev+S.earned);S.earned=0;S.incD.push(S.ip);S.ip=[0,0,0,0];if(S.incD.length>30)S.incD.shift();if(S.inc.length>30)S.inc.shift();
-  if(S.day%7===0&&(S.cows||S.flock.length)){const se=when(S.day).s,f=(S.cows*FEED.cow+(S.hens+S.roos)*FEED.hen+S.chicks*FEED.hen/2)*se.f;S.money-=f;S.spent+=f;S.pd[0]+=S.cows*FEED.cow*se.f;S.pd[1]+=(S.hens+S.roos)*FEED.hen*se.f;S.pd[2]+=S.chicks*FEED.hen/2*se.f;log(`🌾 Veckans foder (${se.e} ${se.n.toLowerCase()}): −${eur(f)}`,true)}
+  S.inc.push(rev+S.earned);S.earned=0;S.incD.push(S.ip);S.ip=[0,0,0,0,0];if(S.incD.length>30)S.incD.shift();if(S.inc.length>30)S.inc.shift();
+  if(S.day%7===0&&(S.herd.length||S.flock.length)){const se=when(S.day).s,f=((S.cows+S.bulls+S.calves/2)*FEED.cow+(S.hens+S.roos)*FEED.hen+S.chicks*FEED.hen/2)*se.f;S.money-=f;S.spent+=f;S.pd[0]+=(S.cows+S.bulls+S.calves/2)*FEED.cow*se.f;S.pd[1]+=(S.hens+S.roos)*FEED.hen*se.f;S.pd[2]+=S.chicks*FEED.hen/2*se.f;log(`🌾 Veckans foder (${se.e} ${se.n.toLowerCase()}): −${eur(f)}`,true);
+    {const v=8+(S.cows+S.bulls)*5+S.calves*2.5+(S.hens+S.roos)*.1+S.chicks*.05;S.money-=v;S.spent+=v;S.pd[5]=(S.pd[5]||0)+v;log(`🩺 Veckans veterinär och arbete: −${eur(v)}`,true)}
+  }
   S.exp.push(S.spent);S.spent=0;S.expD.push(S.pd);S.pd=[0,0,0,0,0,0];if(S.expD.length>30)S.expD.shift();if(S.exp.length>30)S.exp.shift();
   const w=when(S.day);
   if(w.doy===1)log(`🎉 Ett nytt år börjar: År ${w.year}!`);
@@ -440,7 +465,7 @@ function tick(){
 function renderSpace(){
   const nm={cow:'Korna',hen:'Hönsen'},f1=v=>v.toFixed(1).replace('.',',');
   for(const t of ['cow','hen']){
-    const n=t==='cow'?S.cows:henLoad(),area=t==='cow'?S.pasture:S.yard,w=welfare(t),pct=Math.round(mult(t)*100);
+    const n=t==='cow'?cowLoad():henLoad(),area=t==='cow'?S.pasture:S.yard,w=welfare(t),pct=Math.round(mult(t)*100);
     $(t+'Area').textContent=area.toLocaleString('sv-SE')+' m²';$(t+'Sad').textContent=w<1?' 😟':'';
     const fill=n?n*NEED[t]/area:0,bar=$(t+'Bar');bar.style.width=Math.min(100,Math.round(fill*100))+'%';bar.style.background=fill>1?'var(--down)':fill>.85?'#d9a21b':'var(--up)';
     $(t+'Msg').textContent=!n?'Köp djur för att se hur de trivs.':w>=1?`${t==='cow'?'Hagen':'Hönsgården'} är ${Math.round(fill*100)} % full. Full produktion.`:`${t==='cow'?'Hagen':'Hönsgården'} är överfull. ${nm[t]} mår sämre och producerar bara ${pct} % av normalt.`;
@@ -449,29 +474,51 @@ function renderSpace(){
   $('yBuy').textContent=`Köp +${ADD.yard} m² för ${eur(S.yCost,0)}`;$('yBuy').disabled=S.money<S.yCost;
 }
 const PEN={cow:{id:'cowPen',em:'🐄',size:34,speed:22,ref:5200,base:200},hen:{id:'henPen',em:'🐔',size:24,speed:30,ref:2540,base:40}};
-const sz=t=>{const c=PEN[t],area=t==='cow'?S.pasture:S.yard;return c.size*Math.max(.4,Math.min(1,Math.sqrt(c.base/area)))};
+// Djurens storlek följer antalet bilder (inte områdets storlek): full storlek upp till 20 djur, sedan långsamt mindre.
+const sz=(t,n)=>{n=n===undefined?A[t].length:n;return PEN[t].size*(n<=20?1:Math.max(.3,1/(1+.35*Math.log(n/20))))};
 const A={cow:[],hen:[]},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 function penBox(t){const p=$(PEN[t].id);return{w:p.clientWidth,h:p.clientHeight}}
 function place(a){a.el.style.transform=`translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`;a.body.style.transform=a.flip?'scaleX(-1)':'none'}
+const EM={cow:{t:'🐂',h:'🐄',c:'🐮',p:'🐄'},hen:{t:'🐓',h:'🐔',c:'🐥'}};
+// Antal bilder: alla upp till 100 djur, sedan logaritmiskt upp till 500 vid 10 000 djur.
+const shown=n=>n<=100?n:Math.min(500,Math.round(100+400*Math.log(n/100)/Math.log(100)));
+function cowVis(){
+  const c=S.calves,r=S.bulls,h=S.cows-S.preg,pg=S.preg,tot=c+r+h+pg,k=tot>100?shown(tot)/tot:1,f=x=>x?(k<1?Math.max(1,Math.round(x*k)):x):0;
+  return[...Array(f(r)).fill('t'),...Array(f(h)).fill('h'),...Array(f(c)).fill('c'),...Array(f(pg)).fill('p')];
+}
+function henVis(){
+  const c=S.chicks,r=S.roos,h=S.hens,tot=c+r+h,k=tot>100?shown(tot)/tot:1,f=x=>x?(k<1?Math.max(1,Math.round(x*k)):x):0;
+  return[...Array(f(r)).fill('t'),...Array(f(h)).fill('h'),...Array(f(c)).fill('c')];
+}
 function syncAnimals(){
   for(const t of ['cow','hen']){
-    const c=PEN[t],pen=$(c.id),list=A[t],n=Math.min(t==='cow'?S.cows:S.flock.length,500);
+    const c=PEN[t],pen=$(c.id),list=A[t],vis=t==='hen'?henVis():cowVis(),n=vis.length;
     const area=t==='cow'?S.pasture:S.yard,k=.35+.65*Math.max(0,Math.min(1,(area-c.base)/(c.ref-c.base)));
     pen.style.width=(k*100)+'%';pen.style.height=(k*100)+'%';
-    const s=sz(t),b=penBox(t),mx=Math.max(1,b.w-s),my=Math.max(1,b.h-s);
+    const s=sz(t,n),b=penBox(t),mx=Math.max(1,b.w-s),my=Math.max(1,b.h-s);
+    let miss=[];
+    {
+      // Varje bild behåller sin typ. Ändras antalet byts bara det som behövs (en kyckling som blir vuxen blir en höna på samma plats).
+      const want={t:0,h:0,c:0,p:0},have={t:[],h:[],c:[],p:[]},spare=[];
+      vis.forEach(k=>want[k]++);list.forEach(a=>have[a.k].push(a));
+      for(const k of 'thcp')while(have[k].length>want[k])spare.push(have[k].pop());
+      for(const k of 'thcp')while(have[k].length<want[k]){const a=spare.pop();if(!a)break;a.k=k;have[k].push(a)}
+      spare.forEach(a=>{list.splice(list.indexOf(a),1);a.el.remove()});
+      for(const k of 'thcp')for(let i=have[k].length;i<want[k];i++)miss.push(k);
+    }
     while(list.length<n){
       const el=document.createElement('div'),body=document.createElement('span');
       el.className='animal';el.style.fontSize=sz(t)+'px';body.textContent=c.em;el.appendChild(body);pen.appendChild(el);
       const a={el,body,x:rnd(0,mx),y:rnd(0,my),tx:0,ty:0,wait:rnd(0,2),sp:c.speed*rnd(.7,1.3),flip:Math.random()<.5};
-      a.tx=a.x;a.ty=a.y;list.push(a);place(a);
+      a.tx=a.x;a.ty=a.y;a.k=miss.pop();list.push(a);place(a);
     }
     while(list.length>n)list.pop().el.remove();
     const sad=welfare(t)<1;
     list.forEach((a,i)=>{
-      const f=t==='hen'?S.flock[Math.floor(i*S.flock.length/n)]:null,ch=f&&f.age<ADULT;
-      a.el.style.fontSize=(ch?s*.65:s)+'px';a.ch=!!ch;
-      if(f){const e=ch?'🐥':f.s==='t'?'🐓':'🐔';if(a.body.textContent!==e)a.body.textContent=e}
+      const f=a.k,ch=f==='c';
+      a.el.style.fontSize=s*(t==='cow'?(ch?.5:1):(ch?.65:f==='t'?1.2:1))+'px';a.ch=!!ch;if(f)a.el.style.zIndex=ch?1:f==='t'?3:2;
+      if(f){const e=EM[t][f];if(a.body.textContent!==e)a.body.textContent=e}
       a.el.classList.toggle('sad',sad);
       if(a.x>mx||a.y>my){a.x=Math.min(a.x,mx);a.y=Math.min(a.y,my);place(a)}
     });
@@ -480,6 +527,7 @@ function syncAnimals(){
 let lastT=performance.now();
 function frame(now){
   const dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+  if(paused){requestAnimationFrame(frame);return}
   for(const t of ['cow','hen']){
     const c=PEN[t],list=A[t];if(!list.length)continue;
     const s=sz(t),b=penBox(t),mx=Math.max(1,b.w-s),my=Math.max(1,b.h-s);
@@ -498,48 +546,35 @@ function frame(now){
 }
 if(!calm)requestAnimationFrame(frame);
 log(S.day>1?'Välkommen tillbaka! Ditt spel sparas automatiskt i webbläsaren.':'Välkommen till gården! Köp djur, uppgradera och följ marknadspriserna.');
-// ----- Paus och slumphändelser -----
-let paused=false,ev=null,evBtns=[];
-const EVENTS_ENABLED=false,EVENT_CHANCE=.01,EVENT_COOLDOWN=365;
+// ----- Paus -----
+let paused=false;
 function togglePause(){paused=!paused;$('pauseBtn').textContent=paused?'▶ Fortsätt':'⏸ Pausa'}
-function roll(p){return Math.random()<p}
-function pay(n){S.money-=n;S.spent+=n;S.pd[5]=(S.pd[5]||0)+n}
-function pickEvent(){
-  const ok=EVENTS.filter(e=>!e.when||e.when());if(!ok.length)return null;
-  let r=Math.random()*ok.reduce((a,e)=>a+(e.weight||1),0);
-  for(const e of ok){r-=(e.weight||1);if(r<=0)return e}
-  return ok[ok.length-1];
+// ----- Snö på vintern -----
+const snows=[...document.querySelectorAll('.penwrap')].map(p=>{const c=document.createElement('canvas');c.className='snow';c.setAttribute('aria-hidden','true');p.appendChild(c);return{c,x:c.getContext('2d'),f:[],primed:false}});
+let lastS=performance.now();
+const mkFlake=(w,y)=>({x:Math.random()*w,y,r:1+Math.random()*2.2,v:25+Math.random()*45,ph:Math.random()*6.3,a:8+Math.random()*14});
+function snowFrame(now){
+  const dt=Math.min(.1,(now-lastS)/1000);lastS=now;
+  if(paused){requestAnimationFrame(snowFrame);return}
+  const winter=when(S.day).s.n==='Vinter',d=window.devicePixelRatio||1;
+  for(const s of snows){
+    const p=s.c.parentElement,w=p.clientWidth,h=p.clientHeight;
+    if(s.c.width!==Math.round(w*d)||s.c.height!==Math.round(h*d)){s.c.width=Math.round(w*d);s.c.height=Math.round(h*d)}
+    const target=winter?Math.max(25,Math.min(90,Math.round(w*h/4000))):0;
+    if(!s.primed){s.primed=true;for(let i=0;i<target;i++)s.f.push(mkFlake(w,Math.random()*h))}
+    for(let i=0;i<2&&s.f.length<target;i++)s.f.push(mkFlake(w,-4));
+    const x=s.x;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+    x.fillStyle='rgba(255,255,255,.95)';x.strokeStyle='rgba(90,120,150,.5)';x.lineWidth=1;
+    for(let i=s.f.length-1;i>=0;i--){
+      const f=s.f[i];f.y+=f.v*dt;f.ph+=dt;
+      if(f.y>h+4){s.f.splice(i,1);continue}
+      x.beginPath();x.arc(f.x+Math.sin(f.ph)*f.a,f.y,f.r,0,6.283);x.fill();x.stroke();
+    }
+  }
+  requestAnimationFrame(snowFrame);
 }
-function maybeEvent(){
-  if(!EVENTS_ENABLED||(ev&&!ev.done))return;
-  if(S.day-(S.lastEv||0)<EVENT_COOLDOWN||!roll(EVENT_CHANCE))return;
-  const def=pickEvent();if(!def)return;
-  ev={def,vars:def.setup?def.setup():{},done:false};S.lastEv=S.day;showEvent();
-}
-function showEvent(){
-  const {def,vars}=ev,box=$('evBody');$('evPanel').hidden=false;box.textContent='';evBtns=[];
-  const t=document.createElement('p');t.className='evText';t.textContent=def.text(vars);
-  const b=document.createElement('div');b.className='btns';b.style.flexDirection='column';
-  def.options.forEach((o,i)=>{
-    const btn=document.createElement('button'),c=o.cost?o.cost(vars):0;
-    btn.textContent=o.label(vars);btn.disabled=S.money<c;btn.onclick=()=>choose(i);b.appendChild(btn);evBtns.push([btn,c]);
-  });
-  box.append(t,b);log('🎲 '+def.text(vars),true);
-}
-function choose(i){
-  const {def,vars}=ev,o=def.options[i],c=o.cost?o.cost(vars):0;if(S.money<c)return;
-  const r=o.run(vars);ev.done=true;evBtns=[];
-  log('🎲 '+r.text,!!r.bad);
-  const box=$('evBody');box.textContent='';
-  const t=document.createElement('p');t.className='evText';t.textContent=def.text(vars);
-  const ch=document.createElement('p');ch.className='evRes';ch.textContent='Du valde: '+o.label(vars);
-  const res=document.createElement('p');res.className='evRes '+(r.bad?'down':'up');res.style.fontWeight='700';res.textContent=r.text;
-  const ok=document.createElement('button');ok.textContent='OK';ok.onclick=closeEv;
-  box.append(t,ch,res,ok);render();
-}
-function closeEv(){ev=null;evBtns=[];$('evPanel').hidden=true}
-function updateEv(){evBtns.forEach(([b,c])=>b.disabled=S.money<c)}
-setInterval(()=>{if(paused||(ev&&!ev.done))return;tick();maybeEvent()},1000);render();
+if(!calm)requestAnimationFrame(snowFrame);
+setInterval(()=>{if(!paused)tick()},1000);render();
 </script>
 </body>
 </html>

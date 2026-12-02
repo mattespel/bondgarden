@@ -427,8 +427,6 @@ function tick(){
   S.meatP=Math.max(1.4,Math.min(2.6,S.meatP+(Math.random()-.5)*.06));
   S.pBeefP=S.beefP;S.beefP=Math.max(1.4,Math.min(2.4,S.beefP+(Math.random()-.5)*.05));
   S.milk+=S.cows*30*(1+S.mLvl*BOOST)*mult('cow');
-  const layingHens=S.flock.filter(x=>x.age>=ADULT&&x.s==='h'&&!(x.brood>0)).length;
-  S.egg+=layingHens*(1+S.hLvl*BOOST)*mult('hen');
   // Åldrande, tillväxt och kläckning
   const cover=S.hens?Math.min(1,S.roos*10/S.hens):0;let born=0,grown=0;
   for(const x of S.flock.slice()){
@@ -448,6 +446,8 @@ function tick(){
       }
     }
   }
+  const layingHens=S.flock.filter(x=>x.age>=ADULT&&x.s==='h'&&!(x.brood>0)).length;
+  S.egg+=layingHens*(1+S.hLvl*BOOST)*mult('hen');
   if(born)log(`🐣 ${born} kycklingar kläcktes!`);
   if(grown)log(`🐔 ${grown} kycklingar blev vuxna.`);
   if(S.day%7===5){const w=welfare('hen');if(w<1){const p=.06*(1-w),before=S.flock.length;S.flock=S.flock.filter(x=>x.age>=ADULT||Math.random()>=p);const dead=before-S.flock.length;if(dead)log(`🤒 ${dead} ${dead>1?'kycklingar':'kyckling'} blev sjuka och dog eftersom hönsgården är överfull.`,true)}}

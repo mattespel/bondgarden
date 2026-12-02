@@ -102,7 +102,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .pen{position:relative;border:5px solid var(--fence);border-radius:8px;overflow:hidden;background:var(--grass)}
 .henpen{background:var(--sand)}
 .animal{position:absolute;left:0;top:0;line-height:1;will-change:transform}
-.animal span{display:inline-block}
+.animal span{display:inline-block}.animal .nest{position:absolute;left:50%;top:68%;z-index:0;transform:translateX(-50%);font-size:.85em;line-height:1;pointer-events:none}.animal .body{position:relative;z-index:1}
 
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .btns button{flex:1 1 120px}
@@ -427,16 +427,25 @@ function tick(){
   S.meatP=Math.max(1.4,Math.min(2.6,S.meatP+(Math.random()-.5)*.06));
   S.pBeefP=S.beefP;S.beefP=Math.max(1.4,Math.min(2.4,S.beefP+(Math.random()-.5)*.05));
   S.milk+=S.cows*30*(1+S.mLvl*BOOST)*mult('cow');
-  S.egg+=S.hens*(1+S.hLvl*BOOST)*mult('hen');
+  const layingHens=S.flock.filter(x=>x.age>=ADULT&&x.s==='h'&&!(x.brood>0)).length;
+  S.egg+=layingHens*(1+S.hLvl*BOOST)*mult('hen');
   // Åldrande, tillväxt och kläckning
   const cover=S.hens?Math.min(1,S.roos*10/S.hens):0;let born=0,grown=0;
   for(const x of S.flock.slice()){
     x.age++;
     if(x.age<=ADULT){x.w+=(TARGET[x.s]-x.w)*0.03*mult('hen');if(x.age===ADULT)grown++}
-    else if(x.s==='h'&&Math.random()<0.01*cover*welfare('hen')){
-      const n=3+Math.floor(Math.random()*3);
-      for(let i=0;i<n;i++)S.flock.push(mk(Math.random()<.5?'t':'h',0));
-      born+=n;S.egg=Math.max(0,S.egg-n);
+    else if(x.s==='h'){
+      if(x.brood>0){
+        x.brood--;
+        if(x.brood===0){
+          const n=x.broodEggs||3;
+          for(let i=0;i<n;i++)S.flock.push(mk(Math.random()<.5?'t':'h',0));
+          born+=n;delete x.broodEggs;
+        }
+      }else if(Math.random()<0.01*cover*welfare('hen')){
+        x.brood=21;x.broodEggs=3+Math.floor(Math.random()*3);
+        log('🐔 En höna har börjat ruva. Äggen kläcks om 21 dagar.');
+      }
     }
   }
   if(born)log(`🐣 ${born} kycklingar kläcktes!`);
@@ -549,7 +558,7 @@ function decor(){
 }
 function penBox(t){const p=$(PEN[t].id);return{w:p.clientWidth,h:p.clientHeight}}
 function place(a){a.el.style.transform=`translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`;a.body.style.transform=a.flip?'scaleX(-1)':'none'}
-const EM={cow:{t:'🐂',h:'🐄',c:'🐮',p:'🐄'},hen:{t:'🐓',h:'🐔',c:'🐥'}};
+const EM={cow:{t:'🐂',h:'🐄',c:'🐮',p:'🐄'},hen:{t:'🐓',h:'🐔',b:'🐔',c:'🐥'}};
 // Antal bilder: alla upp till 100 djur, sedan logaritmiskt upp till 500 vid 10 000 djur.
 const shown=n=>n<=100?n:Math.min(500,Math.round(100+400*Math.log(n/100)/Math.log(100)));
 function cowVis(){
@@ -557,8 +566,8 @@ function cowVis(){
   return[...Array(f(r)).fill('t'),...Array(f(h)).fill('h'),...Array(f(c)).fill('c'),...Array(f(pg)).fill('p')];
 }
 function henVis(){
-  const c=S.chicks,r=S.roos,h=S.hens,tot=c+r+h,k=tot>100?shown(tot)/tot:1,f=x=>x?(k<1?Math.max(1,Math.round(x*k)):x):0;
-  return[...Array(f(r)).fill('t'),...Array(f(h)).fill('h'),...Array(f(c)).fill('c')];
+  const c=S.chicks,r=S.roos,h=S.flock.filter(x=>x.age>=ADULT&&x.s==='h'&&!(x.brood>0)).length,b=S.flock.filter(x=>x.age>=ADULT&&x.s==='h'&&x.brood>0).length,tot=c+r+h+b,k=tot>100?shown(tot)/tot:1,f=x=>x?(k<1?Math.max(1,Math.round(x*k)):x):0;
+  return[...Array(f(r)).fill('t'),...Array(f(h)).fill('h'),...Array(f(b)).fill('b'),...Array(f(c)).fill('c')];
 }
 function syncAnimals(){
   for(const t of ['cow','hen']){
@@ -569,25 +578,26 @@ function syncAnimals(){
     let miss=[];
     {
       // Varje bild behåller sin typ. Ändras antalet byts bara det som behövs (en kyckling som blir vuxen blir en höna på samma plats).
-      const want={t:0,h:0,c:0,p:0},have={t:[],h:[],c:[],p:[]},spare=[];
+      const want={t:0,h:0,b:0,c:0,p:0},have={t:[],h:[],b:[],c:[],p:[]},spare=[];
       vis.forEach(k=>want[k]++);list.forEach(a=>have[a.k].push(a));
-      for(const k of 'thcp')while(have[k].length>want[k])spare.push(have[k].pop());
-      for(const k of 'thcp')while(have[k].length<want[k]){const a=spare.pop();if(!a)break;a.k=k;have[k].push(a)}
+      for(const k of 'thbcp')while(have[k].length>want[k])spare.push(have[k].pop());
+      for(const k of 'thbcp')while(have[k].length<want[k]){const a=spare.pop();if(!a)break;a.k=k;have[k].push(a)}
       spare.forEach(a=>{list.splice(list.indexOf(a),1);a.el.remove()});
       for(const k of 'thcp')for(let i=have[k].length;i<want[k];i++)miss.push(k);
     }
     while(list.length<n){
-      const el=document.createElement('div'),body=document.createElement('span');
-      el.className='animal';el.style.fontSize=sz(t)+'px';body.textContent=c.em;el.appendChild(body);pen.appendChild(el);
+      const el=document.createElement('div'),body=document.createElement('span'),nest=document.createElement('span');
+      el.className='animal';el.style.fontSize=sz(t)+'px';body.className='body';body.textContent=c.em;el.appendChild(body);nest.className='nest';nest.textContent='🪺';el.appendChild(nest);pen.appendChild(el);
       const a={el,body,x:rnd(0,mx),y:rnd(0,my),tx:0,ty:0,wait:rnd(0,2),sp:c.speed*rnd(.7,1.3),flip:Math.random()<.5};
       a.tx=a.x;a.ty=a.y;a.k=miss.pop();list.push(a);place(a);
     }
     while(list.length>n)list.pop().el.remove();
     const sad=welfare(t)<1;
     list.forEach((a,i)=>{
-      const f=a.k,ch=f==='c';
-      a.el.style.fontSize=s*(t==='cow'?(ch?.5:1):(ch?.65:f==='t'?1.2:1))+'px';a.ch=!!ch;if(f)a.el.style.zIndex=ch?1:f==='t'?3:2;
+      const f=a.k,ch=f==='c',brooding=f==='b';
+      a.el.style.fontSize=s*(t==='cow'?(ch?.5:1):(ch?.65:f==='t'?1.2:1))+'px';a.ch=!!ch;a.brooding=brooding;if(f)a.el.style.zIndex=ch?1:f==='t'?3:2;
       if(f){const e=EM[t][f];if(a.body.textContent!==e)a.body.textContent=e}
+      const nest=a.el.querySelector('.nest');if(nest)nest.style.display=brooding?'block':'none';
       a.el.classList.toggle('sad',sad);
       if(a.x>mx||a.y>my){a.x=Math.min(a.x,mx);a.y=Math.min(a.y,my);place(a)}
     });
@@ -601,6 +611,7 @@ function frame(now){
     const c=PEN[t],list=A[t];if(!list.length)continue;
     const s=sz(t),b=penBox(t),mx=Math.max(1,b.w-s),my=Math.max(1,b.h-s);
     for(const a of list){
+      if(a.brooding){place(a);continue}
       a.x=Math.min(a.x,mx);a.y=Math.min(a.y,my);
       if(a.wait>0){a.wait-=dt}
       else{

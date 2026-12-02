@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gårdssimulator</title>
+<title>Bondgården</title>
 <style>
 :root{
   --bg:#eef2e6;--surface:#fbfcf7;--sunk:#e4ead8;--ink:#23301f;--muted:#5d6b55;
@@ -52,6 +52,10 @@ h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0}
 .snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 .sub{font-size:.95rem;margin:0 0 8px;color:var(--muted)}
 .shop+.sub{margin-top:18px}
+.tree{position:absolute;line-height:1;pointer-events:none;z-index:0;transform:translate(-50%,-50%);transition:opacity .8s}
+.deco{position:absolute;pointer-events:none;line-height:1;z-index:0;opacity:.9}
+.bug{position:absolute;left:0;top:0;line-height:1;font-size:11px;will-change:transform;z-index:1;pointer-events:none}
+.bug span{display:inline-block}
 .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
 .grp h3{font-size:.95rem;margin:0 0 6px}
 .ln{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
@@ -79,6 +83,21 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 :root{--grass:#a9d08a;--sand:#e6d5a0;--fence:#8a5a2b}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--grass:#3f5d30;--sand:#5c5436;--fence:#a8793f}}
 :root[data-theme="dark"]{--grass:#3f5d30;--sand:#5c5436;--fence:#a8793f}
+:root[data-season="spring"]{--grass:#b2d891;--sand:#e4d49f}
+:root[data-season="summer"]{--grass:#a3cc80;--sand:#e8d79e}
+:root[data-season="autumn"]{--grass:#b5c585;--sand:#dfcc98}
+:root[data-season="winter"]{--grass:#c2d3bc;--sand:#e2dac4}
+@media (prefers-color-scheme:dark){
+  :root[data-season="spring"]:not([data-theme="light"]){--grass:#41612f;--sand:#5a5236}
+  :root[data-season="summer"]:not([data-theme="light"]){--grass:#3c5b2b;--sand:#5e5535}
+  :root[data-season="autumn"]:not([data-theme="light"]){--grass:#4f5a2f;--sand:#58503a}
+  :root[data-season="winter"]:not([data-theme="light"]){--grass:#4a5a46;--sand:#57554a}
+}
+:root[data-theme="dark"][data-season="spring"]{--grass:#41612f;--sand:#5a5236}
+:root[data-theme="dark"][data-season="summer"]{--grass:#3c5b2b;--sand:#5e5535}
+:root[data-theme="dark"][data-season="autumn"]{--grass:#4f5a2f;--sand:#58503a}
+:root[data-theme="dark"][data-season="winter"]{--grass:#4a5a46;--sand:#57554a}
+.pen{transition:background-color 1.2s}
 .penwrap{height:210px;display:flex;align-items:center;justify-content:center;background:var(--sunk);border-radius:10px}
 .pen{position:relative;border:5px solid var(--fence);border-radius:8px;overflow:hidden;background:var(--grass)}
 .henpen{background:var(--sand)}
@@ -98,7 +117,7 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
 <div class="wrap">
   <div class="top">
     <div>
-      <h1>🌾 Gårdssimulator</h1>
+      <h1>🐄 Bondgården</h1>
       <p class="sub">1 sekund = 1 dag · <span id="day">År 0, Dag 1</span> · <span id="seasonName"></span> <span id="season" style="font-size:1.1rem"></span></p>
       <button class="sell" id="resetBtn" onclick="resetGame()" style="margin-top:8px;min-height:32px;padding:4px 10px;font-size:.8rem">Börja om</button>
       <button class="sell" id="pauseBtn" onclick="togglePause()" style="margin-top:8px;min-height:32px;padding:4px 10px;font-size:.8rem">⏸ Pausa</button>
@@ -377,7 +396,7 @@ function render(){
   }
   S.mCost=1000*2**S.mLvl;$('mLvl').textContent=S.mLvl;
   $('mBuy').textContent=S.mLvl>=5?'Max nivå':`Uppgradera för ${eur(S.mCost,0)}`;$('mBuy').disabled=S.mLvl>=5||S.money<S.mCost;
-  renderSpace();renderFlock();syncAnimals();save();
+  renderSpace();renderFlock();syncAnimals();decor();save();
   $('cows').textContent=S.cows;$('bulls').textContent=S.bulls;$('calves').textContent=S.calves;$('hens').textContent=S.hens;$('roos').textContent=S.roos;$('chicks').textContent=S.chicks;
 }
 function renderFlock(){
@@ -470,14 +489,64 @@ function renderSpace(){
     const fill=n?n*NEED[t]/area:0,bar=$(t+'Bar');bar.style.width=Math.min(100,Math.round(fill*100))+'%';bar.style.background=fill>1?'var(--down)':fill>.85?'#d9a21b':'var(--up)';
     $(t+'Msg').textContent=!n?'Köp djur för att se hur de trivs.':w>=1?`${t==='cow'?'Hagen':'Hönsgården'} är ${Math.round(fill*100)} % full. Full produktion.`:`${t==='cow'?'Hagen':'Hönsgården'} är överfull. ${nm[t]} mår sämre och producerar bara ${pct} % av normalt.`;
   }
-  $('cBuy').textContent=`Köp +${ADD.pasture} m² för ${eur(S.pCost,0)}`;$('cBuy').disabled=S.money<S.pCost;
-  $('yBuy').textContent=`Köp +${ADD.yard} m² för ${eur(S.yCost,0)}`;$('yBuy').disabled=S.money<S.yCost;
+  $('cBuy').textContent=`Bygg ut +${ADD.pasture} m² för ${eur(S.pCost,0)}`;$('cBuy').disabled=S.money<S.pCost;
+  $('yBuy').textContent=`Bygg ut +${ADD.yard} m² för ${eur(S.yCost,0)}`;$('yBuy').disabled=S.money<S.yCost;
 }
 const PEN={cow:{id:'cowPen',em:'🐄',size:34,speed:22,ref:5200,base:200},hen:{id:'henPen',em:'🐔',size:24,speed:30,ref:2540,base:40}};
 // Djurens storlek följer antalet bilder (inte områdets storlek): full storlek upp till 20 djur, sedan långsamt mindre.
 const sz=(t,n)=>{n=n===undefined?A[t].length:n;return PEN[t].size*(n<=20?1:Math.max(.3,1/(1+.35*Math.log(n/20))))};
-const A={cow:[],hen:[]},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const A={cow:[],hen:[],bug:[]},calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const rnd=(a,b)=>a+Math.random()*(b-a);
+// ----- Växtlighet och småkryp på gården -----
+const DECOR={'Vår':['🌱'],'Sommar':['🍀','🍀','🍀','🌼','🌸'],'Höst':['🍂'],'Vinter':[]};
+const SEASON_KEY={'Vår':'spring','Sommar':'summer','Höst':'autumn','Vinter':'winter'};
+const BUGS=['🐛','🪱'];
+let decorKey='';
+// Träd utanför hagarna. De ligger kvar på fasta platser och tonas ut när hagen växer över dem.
+const TREES={cow:[],hen:[]};
+function treeUpdate(sn){
+  for(const t of ['cow','hen']){
+    const pen=$(PEN[t].id),wrap=pen.parentElement,W=wrap.clientWidth,H=wrap.clientHeight,list=TREES[t];
+    if(!W)continue;
+    if(!list.length)for(let i=0;i<14;i++){
+      const side=i%4,x=side===0||side===2?rnd(4,96):side===1?rnd(78,94):rnd(6,22),y=side===0?rnd(10,24):side===2?rnd(76,92):rnd(10,90);
+      const el=document.createElement('span');el.className='tree';el.style.left=x+'%';el.style.top=y+'%';
+      const sz2=rnd(20,32);el.style.fontSize=sz2+'px';wrap.insertBefore(el,wrap.firstChild);
+      list.push({el,x,y,s:sz2,r:Math.random(),sn:''});
+    }
+    const pw=pen.offsetWidth,ph=pen.offsetHeight,x0=(W-pw)/2,x1=x0+pw,y0=(H-ph)/2,y1=y0+ph;
+    for(const tr of list){
+      if(tr.sn!==sn){tr.sn=sn;tr.el.textContent=tr.r<.35?'🌲':sn==='Vinter'?'🪾':'🌳'}
+      const cx=tr.x*W/100,cy=tr.y*H/100,m=tr.s/2+3;
+      tr.el.style.opacity=(cx+m<x0||cx-m>x1||cy+m<y0||cy-m>y1)?1:0;
+    }
+  }
+}
+function decor(){
+  const sn=when(S.day).s.n;document.documentElement.dataset.season=SEASON_KEY[sn];treeUpdate(sn);
+  const cp=$('cowPen'),hp=$('henPen'),key=sn+'|'+Math.round(cp.clientWidth/30)+'|'+Math.round(hp.clientWidth/30);
+  if(key===decorKey)return;decorKey=key;
+  for(const [pen,per] of [[cp,2600]]){
+    pen.querySelectorAll('.deco').forEach(e=>e.remove());
+    const w=pen.clientWidth,h=pen.clientHeight;if(!w)continue;
+    const set=DECOR[sn],n=set.length?Math.max(6,Math.min(40,Math.round(w*h/per))):0;
+    for(let i=0;i<n;i++){
+      const e=document.createElement('span');e.className='deco';e.textContent=set[Math.floor(Math.random()*set.length)];
+      e.style.left=(3+Math.random()*92)+'%';e.style.top=(4+Math.random()*88)+'%';e.style.fontSize=(10+Math.random()*7)+'px';
+      pen.insertBefore(e,pen.firstChild);
+    }
+  }
+  A.bug.forEach(b=>b.el.remove());A.bug.length=0;
+  if(sn!=='Vinter'){
+    const w=hp.clientWidth,h=hp.clientHeight,n=Math.max(3,Math.min(14,Math.round(w*h/8000)))*(sn==='Sommar'?1:.6)|0||3;
+    for(let i=0;i<n;i++){
+      const el=document.createElement('div'),body=document.createElement('span');
+      el.className='bug';body.textContent=BUGS[Math.floor(Math.random()*BUGS.length)];el.appendChild(body);hp.appendChild(el);
+      const b={el,body,x:rnd(0,Math.max(1,w-11)),y:rnd(0,Math.max(1,h-11)),tx:0,ty:0,wait:rnd(0,3),sp:rnd(4,9),flip:false,gone:0};
+      b.tx=b.x;b.ty=b.y;A.bug.push(b);place(b);
+    }
+  }
+}
 function penBox(t){const p=$(PEN[t].id);return{w:p.clientWidth,h:p.clientHeight}}
 function place(a){a.el.style.transform=`translate(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px)`;a.body.style.transform=a.flip?'scaleX(-1)':'none'}
 const EM={cow:{t:'🐂',h:'🐄',c:'🐮',p:'🐄'},hen:{t:'🐓',h:'🐔',c:'🐥'}};
@@ -540,6 +609,22 @@ function frame(now){
         else{const s=Math.min(a.sp*(a.ch?.6:1)*dt,d);a.x+=dx/d*s;a.y+=dy/d*s;a.flip=dx>0}
       }
       place(a);
+    }
+  }
+  if(A.bug.length){
+    const hb=penBox('hen'),bs=11,hs=sz('hen'),mx=Math.max(1,hb.w-bs),my=Math.max(1,hb.h-bs);
+    for(const b of A.bug){
+      if(b.gone>0){b.gone-=dt;if(b.gone<=0){b.el.style.display='';b.x=rnd(0,mx);b.y=rnd(0,my);b.tx=b.x;b.ty=b.y}continue}
+      b.x=Math.min(b.x,mx);b.y=Math.min(b.y,my);
+      if(b.wait>0)b.wait-=dt;
+      else{
+        const dx=b.tx-b.x,dy=b.ty-b.y,d=Math.hypot(dx,dy);
+        if(d<1.5){b.wait=rnd(.5,4);b.tx=Math.max(0,Math.min(mx,b.x+rnd(-40,40)));b.ty=Math.max(0,Math.min(my,b.y+rnd(-40,40)))}
+        else{const st=Math.min(b.sp*dt,d);b.x+=dx/d*st;b.y+=dy/d*st;b.flip=dx>0}
+      }
+      place(b);
+      // Hönsen äter småkryp som de kommer nära
+      for(const a of A.hen){const ex=a.x+hs/2-(b.x+bs/2),ey=a.y+hs/2-(b.y+bs/2);if(ex*ex+ey*ey<hs*hs*.2){b.gone=rnd(6,18);b.el.style.display='none';break}}
     }
   }
   requestAnimationFrame(frame);

@@ -154,7 +154,7 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
         <div class="ln"><span class="lbl">🥩 Nötkött</span><span class="val"><span id="fBeef"></span><span id="fBeefT"></span></span></div>
       </div>
       <div class="stat grp">
-        <h3>Ekonomi, senaste 30 dagarna</h3>
+        <h3 id="ecoT">Ekonomi</h3>
         <div class="ln hasTip" tabindex="0" role="button" aria-label="Visa detaljer om inkomst" onmouseenter="posTip(this)" onfocus="posTip(this)" onclick="this.classList.toggle('open');posTip(this)" onkeydown="if(event.key==='Escape')this.classList.remove('open')"><span class="lbl">💰 Inkomst ⓘ</span><span class="val gold" id="income"></span><div class="tip" id="incTip"></div></div>
         <div class="ln hasTip" tabindex="0" role="button" aria-label="Visa detaljer om utgifter" onmouseenter="posTip(this)" onfocus="posTip(this)" onclick="this.classList.toggle('open');posTip(this)" onkeydown="if(event.key==='Escape')this.classList.remove('open')"><span class="lbl">🧾 Utgifter ⓘ</span><span class="val cost" id="feed"></span><div class="tip" id="expTip"></div></div>
         <div class="ln"><span class="lbl">📈 Vinst</span><span class="val" id="profit"></span></div>
@@ -404,18 +404,29 @@ const UPS={
   feed:{n:'🌾 Eget foder',d:'Åkermark, redskap och foderlager. Halverar foderkostnaden på vintern. Kräver traktor',c:120000,req:'tractor'}
 };
 function initUps(){
-  $('upgExtra').innerHTML=Object.entries(UPS).map(([k,u])=>`<div class="item"><h3>${u.n}</h3><p class="meta">${u.d}</p><button id="ub-${k}" onclick="buyUp('${k}')"></button></div>`).join('');
+  $('upgExtra').innerHTML=Object.entries(UPS).map(([k,u])=>`<div class="item"><h3>${u.n}<span id="uc-${k}" class="up"></span></h3><p class="meta">${u.d}</p><button id="ub-${k}" onclick="buyUp('${k}')"></button></div>`).join('');
 }
 function buyUp(k){
   const u=UPS[k];if(S.up[k]||S.money<u.c||(u.req&&!S.up[u.req]))return;
   S.money-=u.c;S.spent+=u.c;S.pd[4]+=u.c;S.up[k]=1;log(`${u.n} köpt: ${u.d}.`);render();
 }
 function updUps(){
-  for(const k in UPS){const b=$('ub-'+k),u=UPS[k],miss=!!(u.req&&!S.up[u.req]);b.textContent=S.up[k]?'Köpt ✓':miss?`Kräver ${UPS[u.req].n.replace(/^\S+\s/,'').toLowerCase()}`:`Köp för ${eur(u.c,0)}`;b.disabled=!!S.up[k]||miss||S.money<u.c}
+  for(const k in UPS){const b=$('ub-'+k),u=UPS[k],miss=!!(u.req&&!S.up[u.req]);b.hidden=!!S.up[k];$('uc-'+k).textContent=S.up[k]?' ✓':'';b.textContent=miss?`Kräver ${UPS[u.req].n.replace(/^\S+\s/,'').toLowerCase()}`:`Köp för ${eur(u.c,0)}`;b.disabled=!!S.up[k]||miss||S.money<u.c}
 }
 
 function posTip(el){const t=el.querySelector('.tip');t.style.left='0px';const r=t.getBoundingClientRect();if(r.right>innerWidth-8)t.style.left=(innerWidth-8-r.right)+'px'}
 document.addEventListener('click',e=>{document.querySelectorAll('.hasTip.open').forEach(x=>{if(!x.contains(e.target))x.classList.remove('open')})});
+// Ekonomi per kalendermånad: förra månaden om den finns som hel månad i historiken, annars "hittills denna månad".
+function monthStats(){
+  const w=when(S.day),cur=w.year*12+w.month,prev=cur-1,H=S.hist||[];
+  let full=false;
+  if(S.hs){const b=when(S.hs),bk=b.year*12+b.month;full=b.doy===1?bk<=prev:bk<prev}
+  const key=full?prev:cur,I=[0,0,0,0,0,0],D=[0,0,0,0,0,0];let inc=0,exp=0;
+  for(const r of H)if(r.k===key){inc+=r.inc;exp+=r.exp;(r.iD||[]).forEach((v,i)=>{if(i<6)I[i]+=v});(r.eD||[]).forEach((v,i)=>{if(i<6)D[i]+=v})}
+  if(key===cur){inc+=S.earned;exp+=S.spent;S.ip.forEach((v,i)=>{if(i<6)I[i]+=v});S.pd.forEach((v,i)=>{if(i<6)D[i]+=v})}
+  const ky=Math.floor(key/12),nm=MONTHS[key%12]+(ky!==w.year?' '+ky:''),label=full?nm:'hittills i '+nm;
+  return{inc,exp,I,D,label,title:full?'Ekonomi, förra månaden':'Ekonomi, hittills denna månad'};
+}
 function render(){
   recount();
   const perCow=30*milkMul()*cowGen()*mult('cow'), perHen=eggMul()*henGen()*mult('hen');
@@ -425,20 +436,20 @@ function render(){
   $('money').textContent=eur(S.money);
   $('milkP').textContent=eur(S.milkP*(S.up.org?1.25:1))+' / L';$('milkT').innerHTML=arrow(S.milkP,S.pMilkP);
   $('eggP').textContent=eur(S.eggP*(S.up.sort?1.1:1)*(S.up.org?1.25:1))+' / st';$('eggT').innerHTML=arrow(S.eggP,S.pEggP);
-  $('income').textContent=eur(S.inc.reduce((a,b)=>a+b,0));
-  const inc30=S.inc.reduce((a,b)=>a+b,0),exp30=S.exp.slice(-29).reduce((a,b)=>a+b,0)+S.spent,pr=inc30-exp30;
+  const M=monthStats();$('income').textContent=eur(M.inc);$('ecoT').textContent=M.title;
+  const inc30=M.inc,exp30=M.exp,pr=inc30-exp30;
   $('feed').textContent=eur(exp30);
-  const D=[0,0,0,0,0,0];S.expD.slice(-29).forEach(r=>r.forEach((v,i)=>{if(i<6)D[i]+=v}));S.pd.forEach((v,i)=>{if(i<6)D[i]+=v});
+  const D=M.D;
   const other=Math.max(0,exp30-D.reduce((a,b)=>a+b,0));
   const rows=[['🐄 Foder, nötkreatur',D[0]],['🐔 Foder, höns och tuppar',D[1]],['🐥 Foder, kycklingar',D[2]],['🛒 Djurköp',D[3]],['⚙️ Uppgraderingar och mark',D[4]],['🩺 Veterinär och arbete',D[5]]];
-  if(other>.005)rows.push(['Övrigt (före uppdateringen)',other]);
-  $('expTip').innerHTML='<b>Utgifter, senaste 30 dagarna</b>'+rows.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(exp30)}</span></div><div class="nt">Foder, veterinär och arbete dras varje vecka. Foder är dyrast på vintern.</div>`;
+  
+  $('expTip').innerHTML='<b>Utgifter, '+M.label+'</b>'+rows.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(exp30)}</span></div><div class="nt">Foder, veterinär och arbete dras varje vecka. Foder är dyrast på vintern.</div>`;
   $('profit').textContent=eur(pr);$('profit').className='val '+(pr>=0?'up':'down');
-  const I=[0,0,0,0,0,0];S.incD.forEach(r=>r.forEach((v,i)=>I[i]+=v));
+  const I=M.I;
   const oi=Math.max(0,inc30-I.reduce((a,b)=>a+b,0));
   const ir=[['🥛 Mjölk',I[0]],['🥚 Ägg',I[1]],['🚚 Kycklingar till slakt',I[2]],['🐾 Sålda djur',I[3]],['🥩 Kalvar till slakt',I[4]],['⚡ Biogas',I[5]]];
-  if(oi>.005)ir.push(['Övrigt (före uppdateringen)',oi]);
-  $('incTip').innerHTML='<b>Inkomst, senaste 30 dagarna</b>'+ir.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(inc30)}</span></div><div class="nt">Mjölk säljs varannan dag, ägg var tredje dag och slaktbilen kommer varannan vecka.</div>`;
+  
+  $('incTip').innerHTML='<b>Inkomst, '+M.label+'</b>'+ir.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(inc30)}</span></div><div class="nt">Mjölk säljs varannan dag, ägg var tredje dag och slaktbilen kommer varannan vecka.</div>`;
   const P=S.prod||[],yr=i=>P.reduce((a,p)=>a+p[i],0),ym=a=>a.filter(m=>S.day-m[0]<365).reduce((s,m)=>s+m[1],0);
   $('yMilk').textContent=Math.round(yr(0)).toLocaleString('sv-SE')+' L';
   $('yEggs').textContent=Math.round(yr(1)).toLocaleString('sv-SE')+' st';
@@ -533,11 +544,11 @@ function tick(){
     else if(!S.truck)log('🚚 Slakteribilen kom, men inga kalvar var slaktfärdiga.');
   }
   recount();
-  S.inc.push(rev+S.earned);S.earned=0;S.incD.push(S.ip);S.ip=[0,0,0,0,0,0];if(S.incD.length>30)S.incD.shift();if(S.inc.length>30)S.inc.shift();
+  const hi=rev+S.earned,hiD=S.ip;S.earned=0;S.ip=[0,0,0,0,0,0];
   if(S.day%7===0&&(S.herd.length||S.flock.length)){const se=when(S.day).s,cf=(S.up.org?1.5:1)*(S.up.feed&&se.n==='Vinter'?.5:1),pf=(S.up.ins&&se.n==='Vinter'?.7:1)*cf,f=((S.cows+S.bulls+S.calves/2)*FEED.cow*cf+((S.hens+S.roos)*FEED.hen+S.chicks*FEED.hen/2)*pf)*se.f;S.money-=f;S.spent+=f;S.pd[0]+=(S.cows+S.bulls+S.calves/2)*FEED.cow*se.f*cf;S.pd[1]+=(S.hens+S.roos)*FEED.hen*se.f*pf;S.pd[2]+=S.chicks*FEED.hen/2*se.f*pf;log(`🌾 Veckans foder (${se.e} ${se.n.toLowerCase()}): −${eur(f)}`,true);
     {const vet=(S.cows+S.bulls)*5+S.calves*2.5+(S.hens+S.roos)*.1+S.chicks*.05,lab=(8+(S.cows+S.bulls)*12+S.calves*6+(S.hens+S.roos)*.3+S.chicks*.15)*(S.up.auto?.5:1)*(S.up.tractor?.85:1),v=vet+lab;S.money-=v;S.spent+=v;S.pd[5]=(S.pd[5]||0)+v;log(`🩺 Veckans veterinär och arbete: −${eur(v)}`,true)}
   }
-  S.exp.push(S.spent);S.spent=0;S.expD.push(S.pd);S.pd=[0,0,0,0,0,0];if(S.expD.length>30)S.expD.shift();if(S.exp.length>30)S.exp.shift();
+  {const wd=when(S.day);S.hist=S.hist||[];if(!S.hs)S.hs=S.day===2?1:S.day;S.hist.push({k:wd.year*12+wd.month,inc:hi,exp:S.spent,iD:hiD,eD:S.pd});if(S.hist.length>70)S.hist.shift()}S.spent=0;S.pd=[0,0,0,0,0,0];
   const w=when(S.day);
   if(w.month===0&&w.doy===1)log(`🎉 Gott nytt år ${w.year}!`);
   else if(when(S.day-1).s!==w.s)log(`${w.s.e} ${w.s.n} har kommit.`);

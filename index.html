@@ -150,8 +150,8 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
         <h3>Priser</h3>
         <div class="ln"><span class="lbl">🥛 Mjölk</span><span class="val"><span id="milkP"></span><span id="milkT"></span></span></div>
         <div class="ln"><span class="lbl">🥚 Ägg</span><span class="val"><span id="eggP"></span><span id="eggT"></span></span></div>
-        <div class="ln"><span class="lbl">🍗 Kyckling (slaktvikt)</span><span class="val"><span id="fMeat"></span><span id="fMeatT"></span></span></div>
-        <div class="ln"><span class="lbl">🥩 Nötkött (slaktvikt)</span><span class="val"><span id="fBeef"></span><span id="fBeefT"></span></span></div>
+        <div class="ln"><span class="lbl">🍗 Kyckling</span><span class="val"><span id="fMeat"></span><span id="fMeatT"></span></span></div>
+        <div class="ln"><span class="lbl">🥩 Nötkött</span><span class="val"><span id="fBeef"></span><span id="fBeefT"></span></span></div>
       </div>
       <div class="stat grp">
         <h3>Ekonomi, senaste 30 dagarna</h3>
@@ -160,12 +160,11 @@ textarea#saveBox{width:100%;height:70px;font-family:ui-monospace,Consolas,monosp
         <div class="ln"><span class="lbl">📈 Vinst</span><span class="val" id="profit"></span></div>
       </div>
       <div class="stat grp">
-        <h3>Årsproduktion, uppskattad</h3>
+        <h3>Årsproduktion</h3>
         <div class="ln"><span class="lbl">🥛 Mjölk</span><span class="val" id="yMilk"></span></div>
         <div class="ln"><span class="lbl">🥚 Ägg</span><span class="val" id="yEggs"></span></div>
         <div class="ln"><span class="lbl">🍗 Kyckling</span><span class="val" id="yMeat"></span></div>
         <div class="ln"><span class="lbl">🥩 Nötkött</span><span class="val" id="yBeef"></span></div>
-        <div class="ln"><span class="lbl" style="font-size:.75rem">Räknat på den faktiska produktionen de senaste 8 veckorna</span></div>
       </div>
     </div>
   </section>
@@ -333,7 +332,7 @@ function load(){
   try{
     const d=JSON.parse(localStorage.getItem(KEY));
     // Gamla sparfiler saknar startdatum: räkna om så att nuvarande dag hamnar på dagens datum.
-    if(d&&typeof d.money==='number'){Object.assign(S,d);if(!d.start)S.start=todayNum()-(d.day-1);S.up=S.up||{};if(S.mLvl>0)S.up.robot=1;if(S.hLvl>0)S.up.plock=1;S.q=Object.assign({cow:1,hen:1,roo:1,bull:1},S.q);if(!d.flock)S.flock=Array.from({length:d.hens||0},()=>mk('h',200));if(!d.herd)S.herd=Array.from({length:d.cows||0},()=>mkC('f',COW_ADULT+200))}
+    if(d&&typeof d.money==='number'){Object.assign(S,d);if(!d.start)S.start=todayNum()-(d.day-1);S.up=S.up||{};if(S.mLvl>0)S.up.robot=1;if(S.hLvl>0)S.up.plock=1;if(S.up.feed)S.up.tractor=1;S.q=Object.assign({cow:1,hen:1,roo:1,bull:1},S.q);if(!d.flock)S.flock=Array.from({length:d.hens||0},()=>mk('h',200));if(!d.herd)S.herd=Array.from({length:d.cows||0},()=>mkC('f',COW_ADULT+200))}
   }catch(e){}
 }
 function resetGame(){
@@ -350,7 +349,7 @@ function importSave(){
   try{
     const d=JSON.parse(decodeURIComponent(escape(atob($('saveBox').value.trim()))));
     if(!d||typeof d.money!=='number'||typeof d.day!=='number')throw new Error('bad');
-    Object.assign(S,d);if(!d.start)S.start=todayNum()-(d.day-1);S.up=S.up||{};if(S.mLvl>0)S.up.robot=1;if(S.hLvl>0)S.up.plock=1;S.q=Object.assign({cow:1,hen:1,roo:1,bull:1},S.q);if(!d.flock)S.flock=Array.from({length:d.hens||0},()=>mk('h',200));if(!d.herd)S.herd=Array.from({length:d.cows||0},()=>mkC('f',COW_ADULT+200));
+    Object.assign(S,d);if(!d.start)S.start=todayNum()-(d.day-1);S.up=S.up||{};if(S.mLvl>0)S.up.robot=1;if(S.hLvl>0)S.up.plock=1;if(S.up.feed)S.up.tractor=1;S.q=Object.assign({cow:1,hen:1,roo:1,bull:1},S.q);if(!d.flock)S.flock=Array.from({length:d.hens||0},()=>mk('h',200));if(!d.herd)S.herd=Array.from({length:d.cows||0},()=>mkC('f',COW_ADULT+200));
     log('📂 Sparat spel laddat.');render();
   }catch(e){log('Ogiltig sparkod. Kontrollera att hela koden är inklistrad.',true)}
 }
@@ -397,20 +396,22 @@ const UPS={
   heat:{n:'🌡️ Värmelampor',d:'Kycklingar växer 30 % snabbare',c:1200},
   sort:{n:'🥚 Äggsorteringsmaskin',d:'Äggen säljs för 10 % mer',c:8000},
   ins:{n:'🏠 Isolerat hönshus',d:'Fjäderfäns foder är 30 % billigare på vintern',c:15000},
-  gen:{n:'🧬 Genetiskt avelsprogram',d:'Djur som föds på gården ger 10 % mer mjölk eller ägg och 10 % mer slaktvikt',c:40000},
+  gen:{n:'🧬 Genetiskt avelsprogram',d:'Djur som föds efter köpet ger 10 % mer mjölk eller ägg och 10 % mer slaktvikt',c:40000},
   auto:{n:'🤖 Automatiserad gård',d:'Halverar arbetskostnaderna (veterinär ingår inte)',c:100000},
   bio:{n:'⚡ Biogasanläggning',d:'Gödsel blir energi: ca €0,40 per dag och ko eller tjur, mindre för kalvar och fjäderfä',c:60000},
-  org:{n:'🌿 Ekologisk certifiering',d:'Mjölk och ägg säljs för 25 % mer, men fodret blir 50 % dyrare',c:30000}
+  org:{n:'🌿 Ekologisk certifiering',d:'Mjölk, ägg och kött säljs för 25 % mer, men fodret blir 50 % dyrare',c:30000},
+  tractor:{n:'🚜 Traktor',d:'Minskar arbetskostnaderna med 15 %. Krävs för eget foder',c:60000},
+  feed:{n:'🌾 Eget foder',d:'Åkermark, redskap och foderlager. Halverar foderkostnaden på vintern. Kräver traktor',c:120000,req:'tractor'}
 };
 function initUps(){
   $('upgExtra').innerHTML=Object.entries(UPS).map(([k,u])=>`<div class="item"><h3>${u.n}</h3><p class="meta">${u.d}</p><button id="ub-${k}" onclick="buyUp('${k}')"></button></div>`).join('');
 }
 function buyUp(k){
-  const u=UPS[k];if(S.up[k]||S.money<u.c)return;
+  const u=UPS[k];if(S.up[k]||S.money<u.c||(u.req&&!S.up[u.req]))return;
   S.money-=u.c;S.spent+=u.c;S.pd[4]+=u.c;S.up[k]=1;log(`${u.n} köpt: ${u.d}.`);render();
 }
 function updUps(){
-  for(const k in UPS){const b=$('ub-'+k),u=UPS[k];b.textContent=S.up[k]?'Köpt ✓':`Köp för ${eur(u.c,0)}`;b.disabled=!!S.up[k]||S.money<u.c}
+  for(const k in UPS){const b=$('ub-'+k),u=UPS[k],miss=!!(u.req&&!S.up[u.req]);b.textContent=S.up[k]?'Köpt ✓':miss?`Kräver ${UPS[u.req].n.replace(/^\S+\s/,'').toLowerCase()}`:`Köp för ${eur(u.c,0)}`;b.disabled=!!S.up[k]||miss||S.money<u.c}
 }
 
 function posTip(el){const t=el.querySelector('.tip');t.style.left='0px';const r=t.getBoundingClientRect();if(r.right>innerWidth-8)t.style.left=(innerWidth-8-r.right)+'px'}
@@ -438,7 +439,7 @@ function render(){
   const ir=[['🥛 Mjölk',I[0]],['🥚 Ägg',I[1]],['🚚 Kycklingar till slakt',I[2]],['🐾 Sålda djur',I[3]],['🥩 Kalvar till slakt',I[4]],['⚡ Biogas',I[5]]];
   if(oi>.005)ir.push(['Övrigt (före uppdateringen)',oi]);
   $('incTip').innerHTML='<b>Inkomst, senaste 30 dagarna</b>'+ir.sort((a,b)=>b[1]-a[1]).map(([l,v])=>`<div class="tr"><span>${l}</span><span>${eur(v)}</span></div>`).join('')+`<div class="tr tot"><span>Totalt</span><span>${eur(inc30)}</span></div><div class="nt">Mjölk säljs varannan dag, ägg var tredje dag och slaktbilen kommer varannan vecka.</div>`;
-  const P=S.prod||[],den=Math.max(14,Math.min(56,P.length)),yr=i=>P.reduce((a,p)=>a+p[i],0)*365/den,ym=a=>a.filter(m=>S.day-m[0]<56).reduce((s,m)=>s+m[1],0)*365/den;
+  const P=S.prod||[],yr=i=>P.reduce((a,p)=>a+p[i],0),ym=a=>a.filter(m=>S.day-m[0]<365).reduce((s,m)=>s+m[1],0);
   $('yMilk').textContent=Math.round(yr(0)).toLocaleString('sv-SE')+' L';
   $('yEggs').textContent=Math.round(yr(1)).toLocaleString('sv-SE')+' st';
   $('yMeat').textContent=Math.round(ym(S.meat)).toLocaleString('sv-SE')+' kg';
@@ -459,7 +460,7 @@ function render(){
   $('cows').textContent=S.cows;$('bulls').textContent=S.bulls;$('calves').textContent=S.calves;$('hens').textContent=S.hens;$('roos').textContent=S.roos;$('chicks').textContent=S.chicks;
 }
 function renderFlock(){
-  $('fMeat').textContent=eur(S.meatP)+' / kg';$('fMeatT').innerHTML=arrow(S.meatP,S.pMeatP);$('fBeef').textContent=eur(S.beefP)+' / kg';$('fBeefT').innerHTML=arrow(S.beefP,S.pBeefP);
+  $('fMeat').textContent=eur(S.meatP*(S.up.org?1.25:1))+' / kg';$('fMeatT').innerHTML=arrow(S.meatP,S.pMeatP);$('fBeef').textContent=eur(S.beefP*(S.up.org?1.25:1))+' / kg';$('fBeefT').innerHTML=arrow(S.beefP,S.pBeefP);
   $('truckChk').checked=S.truck;$('truckChkC').checked=S.truckC;
 }
 
@@ -486,7 +487,7 @@ function tick(){
   S.meatP=Math.max(1.4,Math.min(2.6,S.meatP+(Math.random()-.5)*.06));
   S.pBeefP=S.beefP;S.beefP=Math.max(1.4,Math.min(2.4,S.beefP+(Math.random()-.5)*.05));
   const dm=S.cows*30*milkMul()*cowGen()*mult('cow');S.milk+=dm;
-  const de=S.hens*eggMul()*henGen()*mult('hen');S.egg+=de;S.prod=S.prod||[];S.prod.push([dm,de]);if(S.prod.length>56)S.prod.shift();
+  const de=S.hens*eggMul()*henGen()*mult('hen');S.egg+=de;S.prod=S.prod||[];S.prod.push([dm,de]);if(S.prod.length>365)S.prod.shift();
   // Åldrande, tillväxt och kläckning
   const cover=S.hens?Math.min(1,S.roos*10/S.hens):0;let born=0,grown=0;
   for(const x of S.flock.slice()){
@@ -523,18 +524,18 @@ function tick(){
   // Slakteribilen kommer varannan vecka
   if(S.day%14===3&&S.truck){
     const rd=new Set(S.flock.filter(x=>x.age<ADULT&&x.w>=SLAUGHTER_W));
-    if(rd.size){let kg=0;rd.forEach(x=>kg+=x.w/1000*(x.g?1.1:1));const r=kg*S.meatP;S.flock=S.flock.filter(x=>!rd.has(x));S.meat.push([S.day,kg]);S.meat=S.meat.filter(m=>S.day-m[0]<56);S.money+=r;rev+=r;S.ip[2]+=r;log(`🚚 Slakteribilen hämtade ${rd.size} kycklingar (${kg.toFixed(1).replace('.',',')} kg) för ${eur(r)}.`)}
+    if(rd.size){let kg=0;rd.forEach(x=>kg+=x.w/1000*(x.g?1.1:1));const r=kg*S.meatP*(S.up.org?1.25:1);S.flock=S.flock.filter(x=>!rd.has(x));S.meat.push([S.day,kg]);S.meat=S.meat.filter(m=>S.day-m[0]<365);S.money+=r;rev+=r;S.ip[2]+=r;log(`🚚 Slakteribilen hämtade ${rd.size} kycklingar (${kg.toFixed(1).replace('.',',')} kg) för ${eur(r)}.`)}
     else log('🚚 Slakteribilen kom, men inga kycklingar var slaktfärdiga.');
   }
   if(S.day%14===3&&S.truckC){
     const rc=new Set(S.herd.filter(x=>x.age<COW_ADULT&&(x.w||0)>=BEEF_W));
-    if(rc.size){let kg=0;rc.forEach(x=>kg+=x.w*(x.g?1.1:1));const r=kg*S.beefP;S.herd=S.herd.filter(x=>!rc.has(x));S.money+=r;rev+=r;S.ip[4]=(S.ip[4]||0)+r;S.beef.push([S.day,kg]);S.beef=S.beef.filter(m=>S.day-m[0]<56);log(`🚚 Slakteribilen hämtade ${rc.size} ${rc.size>1?'kalvar':'kalv'} (${Math.round(kg).toLocaleString('sv-SE')} kg) för ${eur(r)}.`)}
+    if(rc.size){let kg=0;rc.forEach(x=>kg+=x.w*(x.g?1.1:1));const r=kg*S.beefP*(S.up.org?1.25:1);S.herd=S.herd.filter(x=>!rc.has(x));S.money+=r;rev+=r;S.ip[4]=(S.ip[4]||0)+r;S.beef.push([S.day,kg]);S.beef=S.beef.filter(m=>S.day-m[0]<365);log(`🚚 Slakteribilen hämtade ${rc.size} ${rc.size>1?'kalvar':'kalv'} (${Math.round(kg).toLocaleString('sv-SE')} kg) för ${eur(r)}.`)}
     else if(!S.truck)log('🚚 Slakteribilen kom, men inga kalvar var slaktfärdiga.');
   }
   recount();
   S.inc.push(rev+S.earned);S.earned=0;S.incD.push(S.ip);S.ip=[0,0,0,0,0,0];if(S.incD.length>30)S.incD.shift();if(S.inc.length>30)S.inc.shift();
-  if(S.day%7===0&&(S.herd.length||S.flock.length)){const se=when(S.day).s,cf=S.up.org?1.5:1,pf=(S.up.ins&&se.n==='Vinter'?.7:1)*cf,f=((S.cows+S.bulls+S.calves/2)*FEED.cow*cf+((S.hens+S.roos)*FEED.hen+S.chicks*FEED.hen/2)*pf)*se.f;S.money-=f;S.spent+=f;S.pd[0]+=(S.cows+S.bulls+S.calves/2)*FEED.cow*se.f*cf;S.pd[1]+=(S.hens+S.roos)*FEED.hen*se.f*pf;S.pd[2]+=S.chicks*FEED.hen/2*se.f*pf;log(`🌾 Veckans foder (${se.e} ${se.n.toLowerCase()}): −${eur(f)}`,true);
-    {const vet=(S.cows+S.bulls)*5+S.calves*2.5+(S.hens+S.roos)*.1+S.chicks*.05,lab=(8+(S.cows+S.bulls)*12+S.calves*6+(S.hens+S.roos)*.3+S.chicks*.15)*(S.up.auto?.5:1),v=vet+lab;S.money-=v;S.spent+=v;S.pd[5]=(S.pd[5]||0)+v;log(`🩺 Veckans veterinär och arbete: −${eur(v)}`,true)}
+  if(S.day%7===0&&(S.herd.length||S.flock.length)){const se=when(S.day).s,cf=(S.up.org?1.5:1)*(S.up.feed&&se.n==='Vinter'?.5:1),pf=(S.up.ins&&se.n==='Vinter'?.7:1)*cf,f=((S.cows+S.bulls+S.calves/2)*FEED.cow*cf+((S.hens+S.roos)*FEED.hen+S.chicks*FEED.hen/2)*pf)*se.f;S.money-=f;S.spent+=f;S.pd[0]+=(S.cows+S.bulls+S.calves/2)*FEED.cow*se.f*cf;S.pd[1]+=(S.hens+S.roos)*FEED.hen*se.f*pf;S.pd[2]+=S.chicks*FEED.hen/2*se.f*pf;log(`🌾 Veckans foder (${se.e} ${se.n.toLowerCase()}): −${eur(f)}`,true);
+    {const vet=(S.cows+S.bulls)*5+S.calves*2.5+(S.hens+S.roos)*.1+S.chicks*.05,lab=(8+(S.cows+S.bulls)*12+S.calves*6+(S.hens+S.roos)*.3+S.chicks*.15)*(S.up.auto?.5:1)*(S.up.tractor?.85:1),v=vet+lab;S.money-=v;S.spent+=v;S.pd[5]=(S.pd[5]||0)+v;log(`🩺 Veckans veterinär och arbete: −${eur(v)}`,true)}
   }
   S.exp.push(S.spent);S.spent=0;S.expD.push(S.pd);S.pd=[0,0,0,0,0,0];if(S.expD.length>30)S.expD.shift();if(S.exp.length>30)S.exp.shift();
   const w=when(S.day);
